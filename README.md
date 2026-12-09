@@ -2,7 +2,7 @@
 
 **Live app:** https://crystalsymmetry.github.io/rcsr/
 
-An interactive 3D companion to the [Reticular Chemistry Structure Resource (RCSR)](https://rcsr.net), made for teaching and for anyone working with framework materials such as metal–organic frameworks (MOFs).
+An interactive 3D companion to the [Reticular Chemistry Structure Resource (RCSR)](http://rcsr.net), made for teaching and for anyone working with framework materials such as metal–organic frameworks (MOFs).
 
 ## Features
 
