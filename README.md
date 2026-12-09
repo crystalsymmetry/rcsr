@@ -6,7 +6,7 @@ An interactive 3D companion to the [Reticular Chemistry Structure Resource (RCSR
 
 ## Features
 
-- A curated selection of 238 nets (212 three-dimensional nets, 26 plane nets), chosen for their relevance to MOF chemistry
+- A curated selection of 251 nets (225 three-dimensional nets, 26 plane nets), chosen for their relevance to MOF chemistry
 - Four views of every net: **Net**, **Augmented**, **Tiling** (natural tiling, tiles can be hidden and shown) and **Shells** (coordination shells, also animated)
 - Key data for every net: symmetry, transitivity, coordination sequences, point symbols, td10, dual net, a link to the RCSR entry
 - Example MOFs with references and CSD refcodes
