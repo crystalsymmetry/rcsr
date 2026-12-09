@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The RCSR Explorer</title>
+<meta name="description" content="An interactive 3D companion to the Reticular Chemistry Structure Resource (RCSR): nets, augmented nets, natural tilings and coordination shells.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: a precise, quiet reference instrument, in the house style of "The 32 Crystal Classes in 3D".
+   IDEA: the crystallographer's model kit on a paper desk: coloured balls, grey rods, translucent polyhedra.
+   PICTURE: the live 3D net fills the stage; everything else annotates it.
+   COLOUR and TYPE: paper #f4f2ec, card #fffdf8, ink #1d2433, accent #2f5fb3; IBM Plex Serif titles, Plex Sans text, Plex Mono data.
+   LAYOUT: catalogue left, model centre, data card right; stacks to model, controls, card on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#14171d);--panel:light-dark(#fffdf8,#1b1f27);--line:light-dark(#dcd8cd,#2c313b);
+--ink:light-dark(#1d2433,#e6e8ec);--mute:light-dark(#4a5263,#a0a7b3);--faint:light-dark(#8a909c,#717885);--acc:light-dark(#2f5fb3,#7ea6ef);
+--mark:#ffcc33;--ok:light-dark(#1f9d55,#5cd08f);--bad:light-dark(#d6453d,#ff8a7a);--vp:light-dark(#fffdf8,#181c23);--hov:light-dark(#ece8de,#232833)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root:root[data-user-theme=light]{color-scheme:light !important}:root:root[data-user-theme=dark]{color-scheme:dark !important}
+.themebtn{margin-right:8px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.mono,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;padding:22px 28px 12px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font:500 26px/1.1 "IBM Plex Serif",Georgia,serif;letter-spacing:-.01em}
+header h1 a.h1l{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+header h1 a.h1l:hover{text-decoration-color:currentColor}
+header p{margin:4px 0 0;color:var(--mute);font:italic 15px "IBM Plex Serif",Georgia,serif}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button,.seg button,.chip,.linkbtn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 11px;min-height:28px;cursor:pointer;color:var(--mute);font-size:13px;line-height:1.3;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.tabs button:hover,.seg button:hover,.chip:hover,.linkbtn:hover{background:var(--panel);color:var(--ink)}
+.tabs button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.linkbtn{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{display:none}.view.on{display:grid}
+#explore{grid-template-columns:var(--lw,210px) 7px minmax(0,1fr) 7px var(--iw,330px);min-height:calc(100vh - 90px)}
+.rz{cursor:col-resize;position:relative;touch-action:none;margin-left:-4px}.rz::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:var(--line)}
+.rz:hover::after,.rz.on::after{background:var(--acc);width:3px;left:2px}
+.list{padding:12px 8px;overflow:auto;max-height:calc(100vh - 90px);position:sticky;top:0}
+.list input{width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:14px;margin-bottom:6px}
+.grp{margin:14px 0 4px;padding:6px 8px;font:600 12.5px/1.2 "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--hov);border-left:3px solid var(--acc);border-radius:0 6px 6px 0}
+.grp:first-of-type{margin-top:4px}
+.gd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px}.gd>summary::-webkit-details-marker{display:none}
+.gd>summary::before{content:'▸';font-size:11px;color:var(--acc);transition:transform .15s}.gd[open]>summary::before{transform:rotate(90deg)}
+.gc{margin-left:auto;font-weight:400;color:var(--faint);font-size:11.5px}
+.nb{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;border:0;background:none;padding:3px 8px;border-radius:7px;cursor:pointer}
+.nb b{font:500 13.5px "IBM Plex Mono",monospace;min-width:2.6em;white-space:nowrap}
+.nb span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb:hover{background:var(--hov)}.nb[aria-current=true]{background:var(--ink);color:var(--bg)}.nb[aria-current=true] span{color:inherit;opacity:.75}
+.stage{display:flex;flex-direction:column;padding:12px;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.seg{display:inline-flex;gap:3px;flex-wrap:wrap}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:13px;color:var(--mute);cursor:pointer}
+.chk input{width:15px;height:15px;margin:0;accent-color:var(--acc)}
+.vp{position:relative;flex:1;min-height:400px;height:min(70vh,700px);border-radius:12px;background:var(--vp);border:1px solid var(--line);overflow:hidden;touch-action:none}
+.vp canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.tag{position:absolute;left:14px;top:10px;pointer-events:none;font-size:12px;color:var(--mute)}
+.tag b{display:block;font:500 24px/1.1 "IBM Plex Mono",monospace;color:var(--ink)}
+#ctx{position:absolute;z-index:5;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+#ctx button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;font-size:13px;cursor:pointer}
+#ctx button:hover:not(:disabled){background:var(--hov)}#ctx button:disabled{opacity:.4;cursor:default}
+.optw{position:relative}.optp{position:absolute;top:calc(100% + 6px);left:0;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:8px 12px;display:grid;gap:6px;min-width:190px}.optp[hidden]{display:none}.vax [hidden]{display:none!important}
+.vtools{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}.vp .vtools .chip{background:var(--panel);opacity:1;color:var(--ink);border-color:color-mix(in srgb,var(--ink) 25%,transparent)}.vp .vtools .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.vax{gap:2px}.vax .chip{min-width:30px;justify-content:center}
+.hint{position:absolute;right:12px;bottom:8px;font-size:11.5px;color:var(--faint);pointer-events:none}
+.sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;min-height:30px;font-size:13px}
+.chip[aria-pressed=false]{opacity:.4}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+input[type=range]{accent-color:var(--acc);width:140px}
+.info{padding:16px 20px 36px;overflow:auto;max-height:calc(100vh - 90px);position:sticky;top:0}
+.info h2{margin:0;font:500 30px/1 "IBM Plex Mono",monospace}
+.info .nod{overflow-wrap:anywhere;margin:8px 0 0;font:500 18px/1.2 "IBM Plex Sans",sans-serif;color:var(--ink)}
+.info .ttl{color:var(--mute);margin:2px 0 10px;font:14px/1.3 "IBM Plex Sans",sans-serif}
+.info .nod+p:not(.ttl){margin-top:10px}
+.info h3{font:600 11px/1 "IBM Plex Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.info p{margin:0 0 8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0 0;font-size:13px}
+dt{color:var(--mute)}dd{margin:0}
+.vt{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.vt .h{display:flex;gap:7px;align-items:center;font-weight:600}
+.cs{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:5px}
+.cs span{font:12px "IBM Plex Mono",monospace;padding:1px 3px;border-radius:4px}
+.csl{font-weight:600;font-size:12px;margin-right:4px;display:inline-flex;align-items:center;gap:3px}
+.vt .cs{flex-wrap:wrap;align-items:center}
+.sg i{font-style:italic}.ob{text-decoration:overline}
+.help{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mute);font:600 10px/1 "IBM Plex Sans",sans-serif;padding:0;cursor:help;display:inline-flex;align-items:center;justify-content:center;vertical-align:1px}
+.help:hover,.help:focus-visible{background:var(--ink);color:var(--bg)}
+.cs[data-o] span{cursor:pointer}.cs[data-o] span:hover{outline:1.5px solid var(--acc)}.optp .chk:has(input:disabled){opacity:.4;cursor:default}.cs span.on{background:var(--acc);color:#fff}.cs span.diff{background:var(--mark);color:#1d2433}
+.mof{list-style:none;padding:0;margin:0}.mof li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}.mof li b{display:block;font-size:14px;font-weight:600}
+.mof li span{color:var(--mute)}
+b.rs{font-weight:700}
+.note{font-size:12px;color:var(--faint)}
+.kw{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:var(--panel)}
+.refs{margin:0;padding-left:18px;font-size:12.5px;color:var(--mute)}.refs li{margin:0 0 7px}.refs a{text-decoration:none}.refs a:hover{text-decoration:underline}
+a{color:var(--acc)}
+#compare{grid-template-columns:1fr 1fr;gap:12px;padding:12px 20px}
+#compare .full{grid-column:1/-1}
+#compare select,#qpool{font-size:13px}
+#compare select{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+#compare .vp{height:min(56vh,560px);min-height:320px}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--panel);border-radius:10px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+#quiz{grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:12px 20px}
+.opts{display:grid;gap:6px}
+.opts button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;text-align:left;cursor:pointer;min-height:40px;font-size:13px}
+.opts button:hover{border-color:var(--mute)}
+.opts button b{font:500 15px "IBM Plex Mono",monospace;margin-right:8px}
+.opts button.ok{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}.opts button.no{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.score{font:500 34px/1 "IBM Plex Mono",monospace}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+footer{border-top:1px solid var(--line);padding:14px 28px 26px;font-size:12px;color:var(--faint);max-width:1100px}
+footer p{margin:0 0 6px}
+#load{padding:60px;text-align:center;color:var(--mute)}
+@media(max-width:1180px){#explore{grid-template-columns:var(--lw,210px) 7px minmax(0,1fr);grid-template-rows:auto 1fr}
+ #explore .list,#explore #rz{grid-row:1/3}#rz2{display:none}.info{grid-column:3;position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:600px){#explore{--lw:120px}.nb span{display:none}.stage{padding:8px}}
+@media(max-width:800px){#compare,#quiz{grid-template-columns:minmax(0,1fr);padding:10px 12px}.vp{height:58vh;min-height:320px}.tabs{margin-left:0}header{padding:16px 16px 10px}
+ .tabs button,.seg button,.chip,.linkbtn{min-height:34px}}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#1d2433;color:#fffdf8;font-size:14.5px;line-height:1.35;padding:7px 11px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:320px;opacity:0;transform:translateX(-4px);transition:opacity .08s,transform .08s}
+#tip.on{opacity:1;transform:none}#tip b{font:500 15px "IBM Plex Mono",monospace;margin-right:6px}
+:root[data-theme=dark] #tip{background:#fffdf8;color:#1d2433}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header>
+  <div><h1>The <a class="h1l" href="https://rcsr.net" target="_blank" rel="noopener" title="Reticular Chemistry Structure Resource">RCSR</a> Explorer</h1><p>An interactive 3D companion to the Reticular Chemistry Structure Resource<span id="ncount"></span></p></div>
+  <nav class="tabs" role="tablist">
+    <button id="theme" class="themebtn" type="button" title="Switch light / dark / auto (follows system)">◐ Auto</button>
+    <button role="tab" data-tab="explore" aria-selected="true">Explore</button>
+    <button role="tab" data-tab="compare" aria-selected="false">Compare</button>
+    <button role="tab" data-tab="quiz" aria-selected="false">Quiz</button>
+  </nav>
+</header>
+<div id="tip" role="tooltip"></div>
+<div id="load">Loading net data…</div>
+<main>
+<section id="explore" class="view">
+  <aside class="list"><input id="filter" type="search" placeholder="Filter: tbo, 4-c, UiO…" aria-label="Filter nets"><div id="netlist" style="display:contents"></div></aside>
+  <div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize net list" tabindex="0" title="Drag to resize · double-click to reset"></div>
+  <div class="stage">
+    <div class="bar">
+      <div class="seg" id="modes">
+        <button data-m="net" aria-pressed="true">Net</button><button data-m="aug" aria-pressed="false">Augmented</button>
+        <button data-m="tile" aria-pressed="false">Tiling</button><button data-m="shell" aria-pressed="false">Shells</button>
+      </div>
+      <div class="seg" id="cells" aria-label="Cells per axis"></div>
+      <div class="optw"><button class="chip" id="optb" aria-expanded="false">Options ▾</button><div class="optp" id="optp" hidden>
+        <label class="chk"><input type="checkbox" id="box" checked> Unit cell</label>
+        <label class="chk" title="Show the neighbours just outside the block, so no edge ends in empty space"><input type="checkbox" id="ghost"> Neighbours</label>
+        <label class="chk" title="Add the few vertices just outside the block that connect loose fragments to the main piece"><input type="checkbox" id="join" checked> Join fragments</label>
+        <label class="chk" title="Shells view: also draw edges between two vertices of the same shell (thin, grey)"><input type="checkbox" id="intra"> Intra-shell edges</label></div></div>
+      
+    </div>
+    <div class="vp" id="vp1"><div class="tag" id="tag1"></div><div class="vtools"><span class="seg vax"><button class="chip" data-ax="0" title="View along a"><i>a</i></button><button class="chip" data-ax="1" title="View along b"><i>b</i></button><button class="chip" data-ax="2" title="View along c"><i>c</i></button></span><button class="chip" id="spin" aria-pressed="false" title="Auto-rotate">⟳ Rotate</button><button class="chip" id="orthoB" aria-pressed="false" title="Orthographic projection">Ortho</button><button class="chip" id="reset">Reset view</button></div><div class="hint">drag to rotate · scroll to zoom · right-drag to pan</div></div>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="rz" id="rz2" role="separator" aria-orientation="vertical" aria-label="Resize data panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
+  <article class="info" id="info"></article>
+</section>
+
+<section id="compare" class="view">
+  <div class="full bar">
+    <div class="seg" id="cmodes"><button data-m="net" aria-pressed="true">Net</button><button data-m="aug" aria-pressed="false">Augmented</button><button data-m="tile" aria-pressed="false">Tiling</button></div>
+    <label class="chk"><input type="checkbox" id="sync" checked> Sync rotation</label>
+    <label class="chk"><input type="checkbox" class="orthoT"> Orthographic</label>
+    <span class="note">Instructive pairs:</span><span id="pairs" class="seg"></span>
+  </div>
+  <div><select id="selA" aria-label="Left net"></select><div class="vp" id="vpA" style="margin-top:8px"><div class="tag" id="tagA"></div></div></div>
+  <div><select id="selB" aria-label="Right net"></select><div class="vp" id="vpB" style="margin-top:8px"><div class="tag" id="tagB"></div></div></div>
+  <div class="full"><table id="ctab"></table><p class="note">Coordination-sequence terms where the two nets first differ are marked yellow (vertex types matched by coordination number). In the Net view, click a vertex in either model to focus on its coordination environment.</p></div>
+</section>
+
+<section id="quiz" class="view">
+  <div><div class="vp" id="vpQ"><div class="tag">Which net is this?</div></div>
+    <div class="bar" style="margin-top:10px"><span class="note">Hints:</span>
+      <button class="chip" id="hCN">Connectivity</button><button class="chip" id="hCS">Coordination sequence</button><button class="chip" id="hAug">Show augmented</button></div>
+    <p id="hints" class="note"></p></div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;align-items:end"><div><div class="note">Score</div><div class="score" id="score">0/0</div></div>
+    <div class="seg" id="qpool"><button data-p="mof" aria-pressed="true">MOF classics</button><button data-p="uni" aria-pressed="false">Uninodal</button><button data-p="2d" aria-pressed="false">2D</button><button data-p="all" aria-pressed="false">All</button></div></div>
+    <div class="opts" id="opts" style="margin-top:16px"></div>
+    <p id="qres" style="min-height:3em;margin-top:12px"></p>
+    <button class="linkbtn" id="qnext">Next net</button><button class="linkbtn" id="qopen" hidden>Explore this net</button>
+  </div>
+</section>
+</main>
+<footer><p>Frank Hoffmann · University of Hamburg · <a href="about.html">About</a> · <a href="legal.html">Legal notice &amp; privacy</a></p><p>Net embeddings (edge length 1, maximum symmetry) from the RCSR database (O'Keeffe, Peskov, Ramsden &amp; Yaghi, <i>Acc. Chem. Res.</i> 2008, 41, 1782) as distributed with PORMAKE; natural tilings from the RCSR tiling data in Gavrog/Systre (O. Delgado-Friedrichs). Coordination sequences, point symbols, td<sub>10</sub>, transitivities, augmented vertex figures and tiles were recomputed for this app. See <a href="http://rcsr.net">rcsr.net</a>.</p></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const VC0=['#1f5fe0','#d42a1c','#1f9d55','#e6007e','#0fb3c9','#9aa312','#7048e8','#8a6d3b','#2b8a8a','#b5179e','#6a994e','#c1121f','#4361ee','#5c677d','#3a0ca3','#2d6a4f','#ff70a6','#577590','#9c6644','#00a6a6'];
+const VC=new Proxy(VC0,{get:(a,k)=>{const i=+k;if(Number.isInteger(i)&&i>=0){return i<a.length?a[i]:`hsl(${(i*137.5)%360},60%,48%)`}return a[k]}});
+const AC=VC;
+const TC=['#74c0fc','#ffd43b','#8ce99a','#ffa8a8','#d0bfff','#ffc078','#96f2d7'];
+const SC=['#e8590c','#1c7ed6','#12b886','#fab005','#d6336c','#7048e8','#15aabf','#82c91e','#f76707','#868e96'];
+
+// ---------- catalogue ----------
+const GROUPS=[['2D regular',['hxl','sql','hcb']],['2D Archimedean',['kgm','fes','htb','hca','fxt','tts','cem','fsz']],['2D binodal',['kgd','mcm','usm','bew','kre','krk','pnb','pnd','pne','pnf','hna','hnb']],['2D trinodal',['pna','pnc']],['2D quadrinodal',['stz']],['uninodal 3-c',['srs','ths','etb']],['uninodal 4-c',['dia','lon','qtz','nbo','cds','lvt','sod','sra']],
+['uninodal 6-, 8-, 12-c',['pcu','acs','bcu','fcu']],['binodal (3,4)-c',['tbo','bor','pto','ctn']],['binodal (4,x)-c',['pts','soc','she','stp','csq','scu','flu','ftw']],
+['binodal (3,24)-c',['rht']],['trinodal (4,4,4)-c',['mtn']],
+['dual nets',['bcu-x','bsn','gra','mgc-x','pto-d','qzd','wzz','xbk','xbs']]];
+const META={act:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['Zn(tpb)1.5(ClO4)2','','10.1002/anie.200461625','MANLIX'],['Zn4O(D2-tcppda)1.5','','10.1002/chem.200501340','JEJWEB']]},aea:{t:'',x:"Trinodal (3,12,12)-c net; vertex figures: 3-c triangles and 12-c hexagonal prisms.",m:[['aea-MOF-1','','10.1021/jacs.5b00450','HUHVUD']]},agw:{t:'',x:"Trinodal (3,4,6)-c net; vertex figures: 3-c triangles, 4-c squares and 6-c trigonal prisms.",m:[['UMCM-150','','10.1021/ja0753952','PIVBEC']]},cml:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms.",m:[['NU-1351','','10.1007/s12274-020-2690-3','ALECEC'],['NU-1352','','10.1007/s12274-020-2690-3','ALECIG']]},crs:{t:'',x:"Uninodal 6-c net; vertex figures: 6-c octahedra.",m:[['MOF-500','','10.1002/anie.200600175','ICITEU']]},'fcu-c':{t:'',x:"Uninodal 12-c net; vertex figures: 12-c cuboctahedra.",m:[['PIZOF-2','','10.1002/chem.201101015','OXOLET']]},fgl:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c tetrahedra and 4-c squares.",m:[['UTSA-74','Zn₂(dobdc), isomer of MOF-74 with two accessible binding sites per metal','10.1021/jacs.6b02030']]},fjh:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['UNLPF-1','','10.1039/C3CC00049D','BEWCUD']]},fon:{t:'',x:"Binodal (3,12)-c net; vertex figures: 3-c triangles.",m:[['MOF-520','Al₈(OH)₈(HCOO)₄(BTB)₄; Al₈ rings (12-c) + BTB','10.1021/ja501606h'],['MOF-520 retrofitted','bridging linkers (BPDC) inserted into MOF-520 stiffen the framework under pressure','10.1021/acscentsci.7b00169'],['MOF-519','','10.1021/ja501606h','RIXPOF']]},frf:{t:'',x:"Quadrinodal (3,4,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['UTSA-34','','10.1002/chem.201103927','HANWAW']]},gar:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra.",m:[['(CuI4I4)3(CuI6)2(3-ptt)12','','10.1039/C3SC21995J','VEVJUD'],['Mn6(ttpm)3','','10.1002/chem.200801336','WOLREV'],['ZIF-5','','10.1073/pnas.0602439103','VEJZAM'],['[Zr6O4(OH)4(fa)6]2(cal)3','','10.1002/anie.201805355','UFEFIX']]},htp:{t:'',x:"Binodal (6,6)-c net; vertex figures: 6-c hexagons and 6-c trigonal prisms.",m:[['MOF-890','P2₁2₁2₁; hexatopic linker','10.1021/acs.inorgchem.5b01900']]},hyb:{t:'',x:"Binodal (3,7)-c net; vertex figures: 3-c triangles.",m:[['UTSA-30','','10.1039/c2cc35729a','ACODUT']]},jea:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra.",m:[['TPMOF-5/6','','10.1021/jacs.6b01093','OMOKUE / OMULAL']]},kce:{t:'',x:"Trinodal (3,4,12)-c net; vertex figures: 3-c triangles, 4-c squares and 12-c hexagonal prisms.",m:[['Y-kce-MOF-1','','10.1021/jacs.9b11260','DABQOQ']]},kex:{t:'',x:"Trinodal (3,6,12)-c net; vertex figures: 3-c triangles, 6-c hexagons and 12-c hexagonal prisms.",m:[['Y-kex-MOF-1','','10.1021/jacs.9b11260','DABQUW']]},koh:{t:'',x:"Trinodal (3,6,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['UMCM-3','','10.1021/ja1065009','XANLOP']]},llj:{t:'',x:"Binodal (3,12)-c net; vertex figures: 3-c triangles.",m:[['DUT-98','','10.1002/anie.201702357','GAZCUI']]},ncb:{t:'',x:"Uninodal 9-c net.",m:[['[CoCl4]0.25[Co3(µ3-OH)(CPT)4.5]','','10.1021/acs.inorgchem.7b01020','MAPMOI']]},nht:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms.",m:[['MIL-142','','10.1002/anie.201300057','no CSD entry'],['PCN-280/285','','10.1038/ncomms5723','TOVKIA / TOVKOG'],['MOF-908/909','','10.1039/C8QM00368H','(modelled)']]},nou:{t:'',x:"Trinodal (4,4,4)-c net; vertex figures: 4-c tetrahedra and 4-c squares.",m:[['Co(tpb)0.5(pma)0.5','','10.1039/B708389K','VIPXUO'],['DUT-71','','10.1021/cm5045732','XUDNUH']]},nuc:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['NU-1350','','10.1007/s12274-020-2690-3','ALECAY']]},nun:{t:'',x:"Multinodal (3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3)-c net; vertex figures: 3-c triangles.",m:[['NU-1301','','10.1126/science.aam7851','MAPHET']]},pek:{t:'',x:"Trinodal (3,8,12)-c net; vertex figures: 3-c triangles, 8-c cubes and 12-c hexagonal prisms.",m:[['pek-MOF-1','','10.1021/jacs.5b00450','HUHWAK']]},pfm:{t:'',x:"Trinodal (4,4,12)-c net; vertex figures: 4-c tetrahedra, 4-c squares and 12-c cuboctahedra.",m:[['MOF-1210','','10.1021/jacs.8b02192','TEYZAB']]},snp:{t:'',x:"Uninodal 6-c net; vertex figures: 6-c octahedra.",m:[['Al-Td-MOF-1','','10.1002/anie.201808885','no CSD entry']]},sqc:{t:'',x:"Binodal (4,8)-c net; vertex figures: 4-c squares and 8-c cubes.",m:[['PCN-225','','10.1021/ja406844r','DODBUV']]},tfb:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['DUT-49','','10.1039/c2cc34840c','ACOCOM']]},tfo:{t:'',x:"Binodal (3,4)-c net; vertex figures: 4-c squares.",m:[['Zn2(TTF)','',[],'KOPPEO']]},'the-a':{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra.",m:[]},tph:{t:'',x:"Binodal (6,8)-c net; vertex figures: 6-c octahedra.",m:[['Zn3(µ3-OH)(H2O)4(tbcppm)(tbcppm-H2)2','','10.1039/C2SC20601C','QEBKUF']]},tto:{t:'',x:"Multinodal (3,3,3,6,6,8)-c net; vertex figures: 3-c triangles.",m:[['MOF-910','','10.1021/jacs.6b07267','OVOKOB']]},ttz:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['DUT-25','','10.1002/chem.201202352','ZECRAC']]},urx:{t:'',x:"Trinodal (3,6,12)-c net; vertex figures: 3-c triangles, 6-c octahedra and 12-c hexagonal prisms.",m:[['Tb-urx-MOF-1','','10.1021/jacs.9b11260','DABREH']]},xmz:{t:'',x:"Binodal (3,9)-c net; vertex figures: 3-c triangles.",m:[['JLU-Liu18','','10.1039/C5TA03886C','DUPKIK']]},yav:{t:'',x:"Binodal (5,6)-c net; vertex figures: 5-c trigonal bipyramids and 6-c hexagons.",m:[['MOF-889','P2₁/n; hexatopic linker','10.1021/acs.inorgchem.5b01900'],['CTH-8/9/13','','10.1021/jacs.0c02984','CUSQOZ / CUSQUF / CUSTIW']]},ybh:{t:'',x:"Binodal (3,7)-c net; vertex figures: 3-c triangles.",m:[['UTSA-34','','10.1002/chem.201103927','HANWAW']]},zhc:{t:'',x:"Multinodal (3,3,3,3,4,4,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['PCN-12','','10.1002/anie.200802087','HOGLEV'],['UHM-2/3/4','','10.1039/c2jm15523k','']]},zmj:{t:'',x:"Quadrinodal (3,3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['Cu24(L)12(H2O)16(DMSO)8','',[],'']]},nha:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms.",m:[['MOF-907','','10.1038/s42004-018-0071-6','MIJRIJ']]},tam:{t:'',x:"Binodal (4,12)-c net; vertex figures: 4-c squares.",m:[['PCN-900(Eu)','','10.1002/anie.201802661','PEQTUD']]},usm:{t:'U₆Mn net',x:"5-c net of triangles and squares, [3³.4², (3².4.3.4)₂]; net 12 of O'Keeffe & Hyde. Approximates the {111} anion nets of bixbyite and the Mn net of U₆Mn.",m:[]},bew:{t:'β-W net',x:"Hexagon–triangle net [3.6.3.6, (3².6²)₂]; net 14 of O'Keeffe & Hyde. Found e.g. as the Cu net in Cu₃AsS₄ and, distorted, in the β-W (Cr₃Si) structure.",m:[]},kre:{t:'',x:"Net of triangles, squares and hexagons [(3².4.3.4)₂, (3.4.6.4)₂]; net 16(a) of O'Keeffe & Hyde, related to krk by rotating hexagonal groups of vertices.",m:[]},krk:{t:'',x:"Net of triangles, squares and hexagons [(3³.4²)₂, (3.4.6.4)₂]; net 16(b) of O'Keeffe & Hyde. Occurs, slightly distorted, in PbNb₂O₆.",m:[]},stz:{t:'',x:"Intergrowth of 3.4.6.4 and 3².4.3.4 with square symmetry; net 17 of O'Keeffe & Hyde.",m:[]},pna:{t:'',x:"Pentagon net [5⁴, 3².5², (3.5.4.5)₂, 3².5²]; net 19 of O'Keeffe & Hyde. The Mn array in Th₆Mn₂₃; prototype of a family of pentagon–square–triangle nets.",m:[]},pnb:{t:'Mn₂Hg₅ net',x:"Pentagon–square–triangle net [(3.5.4.5)₂, 3.5.3.5]; net 20 of O'Keeffe & Hyde. The Hg net in Mn₂Hg₅ and the W net of tetragonal tungsten bronze.",m:[]},pnc:{t:'TTB net',x:"Pentagon–square–triangle net; net 21 of O'Keeffe & Hyde. The primary oxygen net of tetragonal tungsten bronze, K₃W₅O₁₅.",m:[]},pnd:{t:'α-U₃O₈ net',x:"Pentagon–triangle net [(5³.3)₂, 5³, 5³.3, 5³]; net 22 of O'Keeffe & Hyde. The major oxygen net in α-U₃O₈; also in Th₃Pd₅ and, with two atom kinds, Fe₂P.",m:[]},pne:{t:'K₃V₅O₁₄ net',x:"Net [(3.4.5.4)₂, (3.5.4.5)₂]; net 23 of O'Keeffe & Hyde. Occurs parallel to (111) in β-Mn and as oxygen nets in K₃V₅O₁₄.",m:[]},pnf:{t:'β-U₃O₈ net',x:"Net [3.5.3.5, (3.4.5²)₂]; net 24 of O'Keeffe & Hyde. The anion net of β-U₃O₈; related to the α-U₃O₈ net (pnd) by rotation of pentagons.",m:[]},hna:{t:'ThB₄ net',x:"Net of squares and heptagons [(4.7²)₂, (7³)₂, (4.7²)₂, 7³]; net 26 of O'Keeffe & Hyde. The B net in ThB₄ and YB₂C.",m:[]},hnb:{t:'',x:"Net of triangles and enneagons (nonagons) [9³, (3.9²)₂]; net 27 of O'Keeffe & Hyde. The Ru net in Ru₇B₃.",m:[]},ucp:{t:'',x:"Binodal (3,4)-c net (pqrs = 2244): cuboctahedral cages of 4-c squares (Cu₂ paddle wheels), linked face-to-face by 3-c triangles in a primitive cubic arrangement – the simplest of the nets of interconnected cuboctahedra (cf. zmj, zhc). Described as a hypothetical option by O'Keeffe & Yaghi (2012). Contracting each V-shaped tetracarboxylate to one 4-c node gives rhr.",m:[['First example (2012)','Cu₂ paddle-wheel MOP, quadruply cross-linked; originally described as pcu','10.1039/c2ce06384k'],['UHM-25 series','second ucp MOF; Cu₂ paddle wheel + homochiral V-shaped diisophthalates from chiral-pool amino acids; P432, a = 28.94 Å (UHM-25-Ala-Boc)','10.1021/acs.chemmater.5b03723'],['UHM-60 / UHM-61','Cu₂L, Pm-3m (P groups disregarded), a = 25.93 / 25.96 Å; m-terphenyl diisophthalate with 2′-P(O)Me₂ / P(S)Me₂; UHM-61 is the first MOF with a phosphane sulfide group','10.1039/c9dt03044a'],['Cu3L6','','10.1039/C2CE06384K','LASDEQ'],['ZJNU-102','','10.1039/C9CE01018A','GOVJIN']]},tim:{t:'',x:"Quadrinodal (3,3,4,5)-c net (pqrs = 4653), Immm. Arises from UHM-62/63 when the interstitial μ₂-Cl is taken as a link between two paddle wheels, so that those become 5-c nodes. Without Cl the same structure is the (3,3,4,4)-c net 3,3,4,4T199 (pqrs = 4564; the topology of PCN-88 and BUT-301, closely related to mfj); with Cl-bridged paddle-wheel pairs contracted to one 8-c node it is tst. Cu···Cu across the μ₂-Cl: 4.82 Å (UHM-62).",m:[['UHM-62 / UHM-63','Cu₂ paddle wheels + m-terphenyl diisophthalate with 2′-P(O)Et₂ / P(O)Ph₂; μ₂-Cl between paddle wheels','10.1039/c9dt03044a'],['BUT-301','','10.1039/C9DT03044A','XOHQET']]},tst:{t:'',x:"Quadrinodal (3,3,4,8)-c net (pqrs = 4553), Immm. Arises from UHM-62/63 when two paddle wheels bridged by the interstitial μ₂-Cl are contracted to a single 8-c node. Related deconstructions of the same structure: tim (Cl as link) and 3,3,4,4T199 (Cl omitted, pqrs = 4564). The Cl-bridged paddle-wheel pair has Cu···Cu = 4.82 Å (UHM-62).",m:[['UHM-62 / UHM-63','Cu₂ paddle wheels + m-terphenyl diisophthalate with 2′-P(O)Et₂ / P(O)Ph₂; Cl-bridged paddle-wheel pair as 8-c node','10.1039/c9dt03044a']]},rtl:{t:'rutile',x:"Binodal (3,6)-c net of 3-c triangles and 6-c octahedra; the net of rutile, TiO₂.",m:[['UHM-32','Cu + 2-fluoro-1,3,5-benzenetricarboxylate (Fbtc)','10.1039/c4ce00408f'],['CTH-6','','10.1021/jacs.0c02984','CUSQEP']]},fof:{t:'',x:"Binodal (3,4)-c net; the most common net for Cu₂ paddle wheels with linear diisophthalate linkers (each linker = two 3-c nodes). Often reported as nbo, of which it is the derived net.",m:[['NOTT-100 – NOTT-108','Cu₂ paddle wheel + linear tetracarboxylates (originally described as nbo)','10.1021/ja806624j'],['NJU-Bai12 = UHM-8','Cu₂ paddle wheel + 5,5′-(1,4-phenylenediethynyl)diisophthalate; R-3; UHM-8 from DMA','10.1021/ic301598n'],['UHM-8','same framework, obtained in DMA; first PSM (bromination) of an internal C≡C bond in a MOF','10.1021/cg4018536'],['MFM-102-NO2','','10.1021/jacs.8b08504','TIKFIF'],['MFM-130/131','','10.1021/jacs.5b12312','EHUSUX / EHUTAE'],['MOF-505','','10.1002/anie.200462787','LASYOU'],['JLU-Liu29/30','','10.1021/acs.cgd.6b01539','EBATUZ / EBAVAH'],['NU-150','','10.1021/cg401817g','(modelled)'],['PCN-10/11','','10.1021/cm800403d','MOCKEV / MOCKAR'],['UTSA-76','','10.1021/ja501810r','no CSD entry']]},
+aab:{t:'',x:"19-nodal (3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,6,6)-c net.",m:[]},
+alb:{t:'',x:"Binodal (6,12)-c net; vertex figures: 6-c trigonal prisms and 12-c hexagonal prisms.",m:[['In-alb-MOF-1','','10.1021/jacs.7b00219','NEJJIY']]},
+ana:{t:'',x:"Uninodal 4-c net with a tetrahedron as vertex figure. Semiregular net; zeolite net.",m:[]},
+ant:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['UTSA-16','K(H₂O)₂Co₃(cit)(Hcit); first reported 2005 as canted antiferromagnet, named UTSA-16 in the 2012 CO₂-capture study',["10.1021/ja0546065","10.1038/ncomms1956"],'RAZXIA']]},
+bct:{t:'',x:"Uninodal 10-c net.",m:[['DUT-69(Zr/Hf)','','10.1021/cg301691d','XICYIT / XICYEP'],['MOF-802','','10.1021/ja500330a','BOHXED'],['PCN-701','','10.1021/ja512762r','RUBLEH']]},
+bnn:{t:'',x:"Uninodal 5-c net with a trigonal bipyramid as vertex figure.",m:[['CPO-27','','10.1002/anie.200501508','SATNOR'],['MOF-74','','10.1021/ja045123o','FIJDOS'],['JLU-Liu19','','10.1039/C5TA03886C','DUPKEG']]},
+bod:{t:'',x:"Binodal (3,3)-c net; vertex figures: 3-c triangles. Derived from bor.",m:[]},
+bon:{t:'',x:"Binodal (8,8)-c net; vertex figures: 8-c cubes.",m:[['DUT-68','','10.1021/cg301691d','XICYOZ']]},
+cdj:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from soc.",m:[]},
+cor:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra.",m:[]},
+dea:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from lon.",m:[]},
+dmd:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from pts.",m:[['Zn(dmbd)','','10.1016/j.inoche.2007.07.008','LIMNUR']]},
+dmg:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from pts.",m:[]},
+dmh:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from pts.",m:[]},
+edq:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms. Derived from soc.",m:[['soc-MOF','','10.1002/anie.200604306','RIDCAJ']]},
+eed:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles, 4-c squares and 4-c tetrahedra. Derived from scu.",m:[]},
+ffc:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from scu.",m:[]},
+ffd:{t:'',x:"Quadrinodal (3,3,4,4)-c net; vertex figures: 3-c triangles, 4-c squares and 4-c tetrahedra. Derived from csq.",m:[]},
+ffg:{t:'',x:"Trinodal (3,3,3)-c net; vertex figures: 3-c triangles. Derived from the.",m:[]},
+fmj:{t:'',x:"Quinquenodal (3,3,4,4,4)-c net.",m:[['Cu3(btc-X)2 (X = Me, Et, EtO)','','10.1021/jp200123g','LAZXIV, LAZXOB, (modelled)'],['UMCM-151','','10.1021/ja107423k','ANUGEW']]},
+fns:{t:'',x:"Uninodal 5-c net with a trigonal bipyramid as vertex figure. Chiral.",m:[['[Me2NH2][Mn2(L)3(H2O)2]','','10.1021/jacs.7b06459','JEHBAC']]},
+frx:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from fry.",m:[]},
+fsk:{t:'',x:"Trinodal (4,4,6)-c net. Derived from pcu.",m:[]},
+fsm:{t:'',x:"Trinodal (4,4,6)-c net. Derived from pcu.",m:[]},
+fsn:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra. Derived from pcu.",m:[]},
+gea:{t:'',x:"Binodal (3,18)-c net; vertex figures: 3-c triangles.",m:[['gea-MOF-1/2','','10.1038/nchem.1982','WONJUG / WOMXED']]},
+gee:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from cyt.",m:[['DUT-75','','10.1039/C4CC07920E','KOZQEX']]},
+gwg:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from cds.",m:[]},
+hbk:{t:'',x:"Quadrinodal (3,3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['NU-152','','10.1021/cg401817g','SOKXOH']]},
+hbr:{t:'',x:"Binodal (8,8)-c net; vertex figures: 8-c cubes.",m:[['DUT-126','','10.1098/rsta.2016.0027','SEMMIJ']]},
+het:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from she.",m:[]},
+hex:{t:'',x:"Uninodal 8-c net with a hexagonal bipyramid as vertex figure.",m:[['MOF-72','','10.1021/ja045123o','FIJDEI']]},
+hey:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from soc. Chiral.",m:[['UTSA-61','','10.1039/C3CE41062E','ZIJSAO']]},
+hfp:{t:'',x:"Quadrinodal (4,4,4,8)-c net; vertex figures: 4-c squares and 8-c cubes.",m:[['MOF-893','','10.1021/acsami.7b16163','OFOJEB']]},
+hms:{t:'',x:"Binodal (3,5)-c net; vertex figures: 3-c triangles and 5-c trigonal bipyramids. Self-dual; uniform net.",m:[]},
+hof:{t:'',x:"Binodal (3,4)-c net; vertex figures: 4-c squares.",m:[]},
+hst:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from pth. Chiral; self-dual.",m:[]},
+hxg:{t:'',x:"Uninodal 6-c net with a hexagon as vertex figure. Semiregular net.",m:[]},
+'hxg-b':{t:'',x:"Binodal (6,6)-c net; vertex figures: 6-c hexagons.",m:[['pbz-MOF-1','','10.1021/jacs.7b00219','IXETEM']]},
+hyx:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares.",m:[['IZE-3','','10.1021/ic202085j','KEFBII']]},
+iab:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from sqc.",m:[['DUT-109','','10.1016/j.micromeso.2015.02.055','UGEMOK']]},
+iac:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra.",m:[]},
+ith:{t:'',x:"Binodal (4,12)-c net; vertex figures: 4-c tetrahedra and 12-c icosahedra.",m:[['MOF-812','','10.1021/ja500330a','BOHWOM']]},
+'ith-d':{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['MOF-205 / DUT-6', 'Zn₄O + BTB + 2,6-naphthalenedicarboxylate'],['MOF-905','','10.1021/jacs.6b05261','(modelled)']]},
+jeb:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from mog.",m:[]},
+jjt:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms. Derived from nia.",m:[['UTSA-62','','10.1039/c3cc43196g','BICPUA']]},
+kle:{t:'',x:"Trinodal (3,3,12)-c net; vertex figures: 3-c triangles and 12-c hexagonal prisms. Derived from ftw.",m:[]},
+lil:{t:'',x:"Binodal (3,4)-c net. Derived from lvt.",m:[]},
+lim:{t:'',x:"Binodal (3,4)-c net. Derived from lvt.",m:[]},
+lqm:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from wbl. Chiral.",m:[['CMOF-1 to -3','','10.1038/nchem.738','XANKOO / XANLEF / XANKUU']]},
+lrj:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra.",m:[]},
+lrk:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from lrj.",m:[]},
+lrl:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from lrj.",m:[]},
+lwg:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from scu.",m:[]},
+mfj:{t:'',x:"Quadrinodal (3,3,4,4)-c net; vertex figures: 4-c squares.",m:[['PCN-305/306/307/308','','10.1002/chem.201203297','FIBKEI'],['NJFU-3','','10.1039/C7RA02122D','WARXUL']]},
+mjb:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from mot-e.",m:[]},
+mml:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from scu.",m:[]},
+mmm:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles, 4-c squares and 4-c tetrahedra. Derived from scu.",m:[['JLU-Liu15','','10.1021/acs.cgd.5b00791','MUNDAC'],['USF-3','','10.1002/anie.200500156','NAQKUM']]},
+mod:{t:'',x:"Quadrinodal (3,3,3,6)-c net.",m:[['MODF-1','','10.1021/ja011692+','QUSBIP']]},
+mog:{t:'',x:"Binodal (4,4)-c net.",m:[]},
+'mot-e':{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c squares and 4-c tetrahedra.",m:[]},
+muo:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles.",m:[['UMCM-1', 'Zn₄O + BTB + BDC, mixed linkers']]},
+myc:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from myd. Chiral.",m:[]},
+nia:{t:'',x:"Binodal (6,6)-c net; vertex figures: 6-c octahedra and 6-c trigonal prisms.",m:[['Al-nia-MOF-1/2','',[],'DEKSAR / DEKSEV']]},
+ntb:{t:'',x:"Binodal (3,3)-c net; vertex figures: 3-c triangles. Derived from hof.",m:[]},
+ntt:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from rht.",m:[['Cu6O(tzi)3(H2O)9NO3','','10.1021/ja710123s','LIZWEX'],['Cu-ABTA','','10.1039/C4RA07101H','no CSD entry'],['Cu-UBTA','','10.1039/C5CE00625B','WUKXEH'],['NU-108-Cu','','10.1021/cg201520z','DAWMUL'],['NU-110','','10.1021/ja3055639','SEMNIJ'],['PCN-610','','10.1002/anie.201001009','HABQUY']]},
+ooe:{t:'',x:"Trinodal (3,3,3)-c net; vertex figures: 3-c triangles. Derived from ntt.",m:[]},
+ott:{t:'',x:"Trinodal (3,5,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['FDM-3','','10.1021/jacs.5b07687','BUYBOO']]},
+phx:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from pth. Chiral.",m:[]},
+ptd:{t:'',x:"Binodal (3,3)-c net; vertex figures: 3-c triangles. Derived from pto.",m:[]},
+pyo:{t:'',x:"Trinodal (3,3,3)-c net; vertex figures: 3-c triangles. Derived from cys. Chiral.",m:[]},
+pyr:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Self-dual; uniform net.",m:[['MOF-150','','10.1002/anie.200351546','UKOLOV'],['MOF-155-F','','10.1021/ja512311a','SUGTAR'],['MOF-950','','10.1021/jacs.6b05261','OWIFAD']]},
+qom:{t:'',x:"Quinquenodal (3,3,3,6,6)-c net.",m:[['MOF-177, Zn₄O(btb)₂', 'Zn₄O octahedra + tritopic BTB'],['DUT-59','','10.1039/c4cc00113c','TIZQUQ'],['MOF-180','','10.1126/science.1192160','CUSXIY'],['MOF-200','','10.1126/science.1192160','CUSXOE']]},
+qza:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from qtz. Chiral.",m:[]},
+reo:{t:'',x:"Uninodal 8-c net with a cube as vertex figure. Semiregular net.",m:[['DUT-67', '8-c Zr₆ cluster + thiophene-2,5-dicarboxylate']]},
+rhr:{t:'',x:"Uninodal 4-c net with a square as vertex figure. Semiregular net.",m:[['UHM-60 / UHM-25','single-node deconstruction (whole tetracarboxylate linker as one 4-c node) of the ucp MOFs','10.1039/c9dt03044a']]},
+shp:{t:'',x:"Binodal (4,12)-c net; vertex figures: 4-c squares and 12-c hexagonal prisms.",m:[['Cu-shp-MOF-1','','10.1021/jacs.7b00219','NEJJOE'],['PCN-223','','10.1021/ja510525s','TUTWUC']]},
+spn:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra.",m:[['MOF-808','','10.1021/ja500330a','BOHWUS'],['PCN-777','','10.1002/anie.201409334','FOTNIN']]},
+ssa:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c squares.",m:[['ZJNU-74/75/76','','10.1039/C7QM00302A','LAYRAH / LEBCUT / LAZPOU']]},
+ssb:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c squares.",m:[]},
+stj:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from ssb.",m:[]},
+stu:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from ssb.",m:[]},
+stw:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from ssb.",m:[]},
+stx:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from ssb; the (3,4)-c counterpart of what is often reported as pts for Cu₂ paddle wheels with diisophthalates.",m:[['NOTT-109','Cu₂ paddle wheel + naphthalene-bridged tetracarboxylate (originally described as pts)','10.1021/ja806624j'],['UHM-9','Cu₂ paddle wheel + 5,5′-(1,4-phenylenediethynyl)diisophthalate (bent by ≈20°); I4/mmm; solvent-dependent polymorph of fof-type UHM-8','10.1021/cg4018536']]},
+sty:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from ssa.",m:[['NU-151','','10.1021/cg401817g','SOKXIB'],['PCN-12′','','10.1002/anie.200802087','HOGLEV01'],['ZJU-61','','10.1016/j.micromeso.2014.01.023','LOFJAT']]},
+sur:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from pts.",m:[['Zn(acdc)','','10.1107/S1600536805037797','DAYMAS']]},
+tbd:{t:'',x:"Binodal (3,3)-c net; vertex figures: 3-c triangles. Derived from tbo.",m:[]},
+tfa:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from dia. Uniform net; self-dual.",m:[]},
+tfc:{t:'',x:"Binodal (3,4)-c net; vertex figures: 4-c squares. Uniform net; self-dual.",m:[]},
+tfe:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from the.",m:[['[Zn2(btc)]8[Zn2(btc)1.333]3','','10.1002/1521-3773(20010601)40:11<2113::AID-ANIE2113>3.0.CO;2-3','EBUCOT']]},
+tfi:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from pts.",m:[]},
+tfj:{t:'',x:"Trinodal (3,4,4)-c net; vertex figures: 3-c triangles, 4-c squares and 4-c tetrahedra. Derived from flu.",m:[]},
+tfq:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from qtz. Uniform net; chiral.",m:[]},
+tfu:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from cor.",m:[]},
+tfy:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from the.",m:[]},
+the:{t:'',x:"Binodal (3,8)-c net; vertex figures: 3-c triangles and 8-c cubes.",m:[['BUT-12/13','','10.1021/jacs.6b01663','UNEJEE']]},
+'ths-z':{t:'',x:"Uninodal 3-c net with a triangle as vertex figure.",m:[['MOF-77','','10.1021/ja045123o','FIJFAG']]},
+toc:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra.",m:[]},
+tot:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from toc. Chiral.",m:[]},
+toz:{t:'',x:"Multinodal (3,3,3,3,6,6)-c net.",m:[['MOF-210', 'Zn₄O + BTE (tritopic) + BPDC (ditopic), mixed linkers']]},
+tsa:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from nia.",m:[]},
+tsb:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from nia. Chiral.",m:[]},
+tsh:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from pcu. Chiral.",m:[]},
+tsj:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c trigonal prisms. Derived from acs.",m:[]},
+tta:{t:'',x:"Trinodal (3,3,3)-c net; vertex figures: 3-c triangles. Derived from the.",m:[]},
+ttp:{t:'',x:"Binodal (3,6)-c net; vertex figures: 6-c trigonal prisms. Derived from stp.",m:[['MUV-2','','10.1039/C7SC04829G','HETCOB']]},
+ttu:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from cor.",m:[['DUT-13','','10.1039/C0CC02273J','EHIJAH']]},
+ttv:{t:'',x:"Binodal (3,12)-c net; vertex figures: 3-c triangles and 12-c icosahedra. Derived from ftw. Uniform net; self-dual.",m:[]},
+ttx:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c trigonal prisms. Derived from stp.",m:[]},
+tty:{t:'',x:"Binodal (3,8)-c net; vertex figures: 3-c triangles and 8-c cubes. Derived from scu.",m:[['PCN-606','','10.1021/jacs.7b09973','HERHUK']]},
+ubt:{t:'',x:"Uninodal 5-c net.",m:[['Zn4(mip)4(dabco)','','10.1021/ja0776778','XITYEV']]},
+umt:{t:'',x:"Multinodal (3,3,3,3,6,6)-c net.",m:[['DUT-32','','10.1039/c4cc00113c','TIZQOK'],['FDM-6','','10.1021/jacs.7b03578','JAZHUQ'],['UMCM-2','','10.1021/ja809985t','XUGSUO']]},
+usf:{t:'',x:"Uninodal 4-c net with a square as vertex figure.",m:[['USF-1','','10.1039/B301221B','BARZIE'],['FJI-H14','','10.1038/s41467-017-01166-3','SENBAR']]},
+wbl:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c tetrahedra. Chiral.",m:[]},
+xaa:{t:'',x:"Binodal (3,3)-c net; vertex figures: 3-c triangles. Derived from tbo.",m:[]},
+xab:{t:'',x:"Binodal (3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from toc.",m:[]},
+xad:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c squares and 4-c tetrahedra. Derived from soc.",m:[]},
+xai:{t:'',x:"Binodal (4,4)-c net; vertex figures: 4-c squares and 4-c tetrahedra. Derived from stp.",m:[]},
+xat:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c octahedra. Derived from nia.",m:[]},
+xbl:{t:'',x:"Binodal (3,4)-c net; vertex figures: 4-c tetrahedra. Derived from sod.",m:[]},
+xby:{t:'',x:"Binodal (4,6)-c net; vertex figures: 4-c tetrahedra and 6-c trigonal prisms. Derived from nia.",m:[]},
+xca:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from xda.",m:[]},
+xci:{t:'',x:"Binodal (3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from xai.",m:[]},
+xda:{t:'',x:"Binodal (4,4)-c net.",m:[]},
+xlz:{t:'',x:"Binodal (3,8)-c net; vertex figures: 3-c triangles and 8-c cubes. Derived from csq.",m:[]},
+zxc:{t:'',x:"Trinodal (3,3,6)-c net; vertex figures: 3-c triangles and 6-c octahedra. Derived from pcu.",m:[]},
+zyg:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c squares. Derived from stp.",m:[['UTSA-20','','10.1002/anie.201007583','ONIXOZ']]},
+zyl:{t:'',x:"Trinodal (3,3,4)-c net; vertex figures: 3-c triangles and 4-c tetrahedra. Derived from lon.",m:[]},
+'bcu-x':{t:'bcu with second neighbours',x:'Body-centred cubic net with the six next-nearest neighbours added (8 + 6 = 14-c). Dual of sod: its vertices are the centres of the sodalite cages.',m:[]},
+bsn:{t:'β-tin',x:'6-c net of β-Sn; dual of lvt.',m:[]},
+gra:{t:'graphite',x:'(3,5)-c net named after graphite: hexagonal layers in which every second vertex is linked to the neighbouring layers. Dual of lon (RCSR also lists it as the dual of acs).',m:[['DUT-42','','10.1039/C2DT12072K','CAXTUS'],['Ni(Hbtc)(bipy)','','10.1021/acs.chemmater.6b05277','CARJEN']]},
+'mgc-x':{t:'MgCu₂ (C15 Laves phase)',x:'(12,16)-c net of the Laves phase MgCu₂ (Cu 12-c, Mg 16-c). Dual of mtn: its vertices are the centres of the mtn cages.',m:[]},
+'pto-d':{t:'dual of pto',x:'(4,6)-c net with one vertex per tile of the natural tiling of pto.',m:[]},
+qzd:{t:'quartz dual',x:'4-c dual of qtz and one of the densest 4-c nets.',m:[]},
+wzz:{t:'dual of tbo',x:'(4,6,14)-c net with one vertex per tile of the natural tiling of tbo.',m:[]},
+xbk:{t:'dual of rht',x:'(4,6,12)-c net with one vertex per tile of the natural tiling of rht.',m:[]},
+xbs:{t:'dual of bor',x:'(4,10)-c net with one vertex per tile of the natural tiling of bor.',m:[]},
+hxl:{t:'triangular lattice (3⁶)',x:'The 2D net of 6-c nodes: the closest packing of circles.',m:[]},
+fes:{t:'truncated square (4.8.8)',x:'Archimedean 3-c net of squares and octagons; the augmented sql net (sql-a).',m:[]},
+htb:{t:'rhombitrihexagonal (3.4.6.4)',x:'Archimedean 4-c net of triangles, squares and hexagons, as in hexagonal tungsten bronze.',m:[]},
+hca:{t:'truncated hexagonal (3.12.12)',x:'Archimedean 3-c net of triangles and dodecagons; the augmented hcb net (hcb-a).',m:[]},
+fxt:{t:'truncated trihexagonal (4.6.12)',x:'Archimedean 3-c net of squares, hexagons and dodecagons; the augmented kgm net (kgm-a).',m:[]},
+tts:{t:'snub square (3.3.4.3.4)',x:'Archimedean 5-c net of triangles and squares.',m:[]},
+cem:{t:'elongated triangular (3.3.3.4.4)',x:'Archimedean 5-c net: rows of triangles alternating with rows of squares.',m:[]},
+fsz:{t:'snub hexagonal (3.3.3.3.6)',x:'Archimedean 5-c net of triangles and hexagons; the only chiral Archimedean tiling.',m:[]},
+kgd:{t:'kagome dual, rhombille tiling',x:'(3,6)-c net whose faces are all rhombi; the dual of kgm and the default layer for combining 6-c and 3-c building units.',m:[['MOF-888','C2/c; hexatopic linker (layer net)','10.1021/acs.inorgchem.5b01900'],['CTH-7','','10.1021/jacs.0c02984','CUSQIT'],['MOF-894','','10.1021/acsami.7b16163','OFOJIF']]},
+mcm:{t:'Cairo pentagonal tiling',x:'(3,4)-c net whose faces are all pentagons; dual of the snub square tiling tts.',m:[]},
+sql:{t:'square lattice (4⁴)',x:'The 2D net of square-planar 4-c nodes.',m:[['MOF-2-type layers','Zn₂ paddlewheel + BDC, Zn₂(bdc)₂(H₂O)₂ sheets'],['Cu-TCPP nanosheets','paddlewheels + 4-c porphyrin linkers'],['UHM-33','Cu₂ paddle wheel layers with Fbtc','10.1039/c4ce00408f']]},
+hcb:{t:'honeycomb (6³)',x:'The 2D net of trigonal 3-c nodes, as in a graphene sheet.',m:[['COF-1, COF-5','layers built from triangular boronate / boroxine nodes, stacked into 2D COFs'],['PNMOF-3','','10.1002/anie.200504312','ICITOE']]},
+kgm:{t:'kagome, trihexagonal (3.6.3.6)',x:'Corner-sharing triangles around hexagons; vertex figure a rectangle.',m:[['Kagomé-type paddlewheel sheets','Cu₂ paddlewheels joined by 120° (isophthalate-type) linkers'],['Cu2(py)2(1,3-bdc)2','','10.1002/1521-3773(20020802)41:15<2821::AID-ANIE2821>3.0.CO;2-Y','PACFOP']]},
+srs:{t:'SrSi₂ net, (10,3)-a',x:'The only regular 3-c net (transitivity 1111): vertices, edges, faces and tiles are each symmetry-equivalent. Chiral (<span class="sg"><i>I</i>4<sub>1</sub>32</span>), self-dual, and related to the gyroid minimal surface.',m:[['Many chiral 3-c MOFs','trigonal nodes, frequently interpenetrated'],['[{Cu3(µ3-OH)}{Cu3(µ3-O)}(µ4-btr)3(H2O)4(OH)2Cl6]Cl','','10.1039/B604804H','WELTIR'],['(ZnI2)3(tpt)2','','10.1021/acs.inorgchem.7b03218','KEVWIU']]},
+ths:{t:'ThSi₂ net, (10,3)-b',x:'A second 3-c net with 10-rings; not chiral.',m:[['Cu(4,4′-bipy)1.5NO3','','10.1021/ja00146a033','ZIBRAD']]},
+etb:{t:'rod net of MOF-74',x:'Net of the MOF-74 rod packing: helical rods linked into hexagonal channels.',m:[['MOF-74 / CPO-27, M₂(dobdc)','infinite metal-oxide rods + dobdc⁴⁻']]},
+dia:{t:'diamond',x:'The archetypal 4-c net of tetrahedral nodes.',m:[['Hoskins & Robson Cu(I) framework (1989)','tetrahedral Cu⁺ + tetrakis(4-cyanophenyl)methane'],['COF-300','tetrahedral amine + linear aldehyde, interpenetrated']]},
+lon:{t:'lonsdaleite',x:'The hexagonal polytype of dia: same point symbol, different coordination sequence from the third shell on.',m:[]},
+qtz:{t:'quartz',x:'The Si net of quartz; chiral 4-c net.',m:[]},
+nbo:{t:'NbO',x:'Square-planar 4-c nodes, adjacent squares mutually perpendicular.',m:[['MOF-505 / NOTT-100','Cu₂ paddlewheel + biphenyl-3,3′,5,5′-tetracarboxylate'],['MOF-101','','10.1021/ja017154e','YIXBIQ'],['MOF-601/602/603','','10.1021/ja803783c','KOJZEP / KOJZIT / KOJZOZ']]},
+cds:{t:'CdSO₄',x:'Square-planar 4-c nodes; half of the neighbouring squares coplanar, half perpendicular.',m:[]},
+lvt:{t:'lvt',x:'3-periodic 4-c net with 4- and 8-rings; each vertex has a flat, rectangular coordination figure (site symmetry 2/<i>m</i>). Same point symbol as pts.',m:[['UTSA-60','','10.1039/C4CC09999K','WORREC'],['UTSA-68','','10.1039/C5CC10598F','NAFSOF'],['ZJU-30','','10.1021/cg400164m','KIJRUS']]},
+sod:{t:'sodalite',x:'The tetrahedral net of the sodalite cage packing; truncated octahedra as tiles.',m:[['ZIF-8, Zn(mIm)₂','Zn²⁺ tetrahedra bridged by 2-methylimidazolate']]},
+sra:{t:'SrAl₂',x:'4-c net of the MIL-53/MIL-47 rod MOFs when the chains are described as ladders of 4-c points.',m:[['MIL-53 / MIL-47','M–OH(O) chains + BDC']]},
+pcu:{t:'primitive cubic',x:'The simplest 6-c net: octahedral nodes on a cubic lattice.',m:[['MOF-5 / IRMOF-n','Zn₄O(CO₂)₆ octahedra + linear dicarboxylates'],['DMOF-1, Zn₂(bdc)₂(dabco)','paddlewheel sql layers pillared by dabco'],['MOF-76','','10.1021/ja045123o','FIJFEK']]},
+acs:{t:'acs',x:'6-c net of trigonal prisms; the default net for M₃O trimers with linear linkers.',m:[['MIL-88 series','M₃O(CO₂)₆ trimers + linear dicarboxylates'],['PCN-19','','10.1039/b906605e','KUGZIW'],['MOF-235','','10.1021/ic050064g','DANWOF'],['MOF-236','','10.1021/ic050064g','DANWUL']]},
+bcu:{t:'body-centred cubic',x:'8-c net of cubic nodes.',m:[['PCN-700','8-c Zr₆ cluster + linear dicarboxylate']]},
+fcu:{t:'face-centred cubic',x:'12-c net of cuboctahedral nodes; tiled by octahedra and tetrahedra.',m:[['UiO-66 / UiO-67','Zr₆O₄(OH)₄(CO₂)₁₂ + BDC / BPDC'],['RE-fcu-MOFs','12-c RE₆ clusters + fluorinated linkers'],['MOF-801','','10.1021/ja500330a','BOHKAM'],['MOF-804','','10.1039/c2tb00366j','(modelled)'],['MOF-805','','10.1021/ja500330a','(modelled)'],['MOF-806','','10.1021/ja500330a','BOHXAZ'],['MOF-1212','','10.1021/jacs.8b02192','TEYXAZ']]},
+tbo:{t:'twisted boracite',x:'(3,4)-c net of triangles and squares; the net of HKUST-1.',m:[['HKUST-1, Cu₃(btc)₂','Cu₂ paddlewheel (4-c square) + BTC (3-c triangle)'],['UHM-31','fluorinated HKUST-1 analogue, Cu₃(Fbtc)₂','10.1039/c4ce00408f'],['PCN-6′','','10.1021/ja067435s','NIBHOW'],['PCN-20','','10.1021/ic901073w','LUKLIN'],['MOF-399','','10.1021/ic201376t','BAZGAM'],['mesoMOF-1','','10.1021/ja066616r','HEXVEM'],['ZJU-35/36','','10.1002/chem.201302515','LIKGUJ / LIKDOA']]},
+bor:{t:'boracite',x:'(3,4)-c net with tetrahedral instead of square 4-c nodes; identical td₁₀ to tbo.',m:[['COF-108','tetrahedral + triangular boronate building units']]},
+pto:{t:'Pt₃O₄',x:'(3,4)-c net of squares and triangles with larger cavities than tbo.',m:[['MOF-14, Cu₃(btb)₂','Cu₂ paddlewheel + BTB, interpenetrated'],['MOF-143','','10.1021/ic201376t','BAZFUF'],['MOF-388','','10.1021/ic201376t','BAZGEQ']]},
+ctn:{t:'C₃N₄',x:'(3,4)-c net of tetrahedra and triangles.',m:[['COF-102 / COF-103','tetrahedral + triangular boroxine building units'],['MOAAF-1','','10.1021/cg301047w','PEJNOJ']]},
+pts:{t:'PtS (cooperite)',x:'Binodal (4,4)-c net: square-planar + tetrahedral nodes.',m:[['MOF-11, Cu₂(atc)','Cu₂ paddlewheel (square) + adamantane-tetracarboxylate (tetrahedral)'],['MOF-36','','10.1021/ja010825o','PUWDAM']]},
+soc:{t:'square–octahedron',x:'(4,6)-c net of trigonal-prismatic 6-c and square 4-c nodes.',m:[['soc-MOF, In₃O(abtc)₁.₅','In₃O trimers + azobenzene-tetracarboxylate'],['MIL-127','Fe₃O trimers + abtc'],['In-soc-MOF-1; Ga/Fe/Al/Cr-soc-MOFs; MIL-127; PCN-250','',["10.1002/anie.200604306", "10.1021/acs.chemmater.6b02817", "10.1021/ja3049282", "10.1021/ja403994u", "10.1021/jacs.5b07053", "10.1016/j.chempr.2017.11.005", "10.1039/C2CY00376G", "10.1016/j.joule.2017.09.001"],'RIDCEN; LIDDUB']]},
+she:{t:'she',x:'(4,6)-c net with octahedral 6-c and square 4-c nodes.',m:[['PCN-224','6-c Zr₆ cluster + TCPP porphyrin'],['she-MOF-1 to 4','','10.1039/C6EE02104B','CEFNEJ / CEFNIN / CEFNOT']]},
+stp:{t:'stp',x:'(4,6)-c net with trigonal-prismatic 6-c and rectangular 4-c nodes; large hexagonal channels.',m:[['MOF-892','','10.1021/acsami.7b16163','OFOJAX'],['PCN-600','','10.1021/ja507269n','MERLAZ']]},
+csq:{t:'csq',x:'(4,8)-c net with large hexagonal channels and triangular ones.',m:[['NU-1000','8-c Zr₆ + TBAPy'],['PCN-222 / MOF-545','8-c Zr₆ + TCPP'],['MOF-545; NU-1000; PCN-128W; PCN-222; PCN-608-OH; UMCM-313; Ho-csq-MOF-1; Y-csq-MOF-1','',["10.1021/ic300825s", "10.1038/nprot.2016.001", "10.1021/jacs.5b04695", "10.1002/anie.201204475", "10.1021/jacs.7b09973", "10.1021/acs.cgd.6b00698", "10.1021/acsami.7b16380"],'QEFWUV; FIFFUX; BUNKUS; BEDYEC; HERHUK02; EMIZAD; VEPQOZ; VEPQEP']]},
+scu:{t:'scu',x:'(4,8)-c net; square-like channels.',m:[['NU-901','8-c Zr₆ + TBAPy'],['NOTT-140','','10.1039/C1CC10378D','EPISOM'],['PCN-606-OH','','10.1021/jacs.7b09973','HERHUK'],['UTSA-57','','10.1021/ic502116k','DOZCEC']]},
+flu:{t:'fluorite',x:'(4,8)-c net: cubic 8-c and tetrahedral 4-c nodes, as Ca and F in CaF₂.',m:[['MOF-841','8-c Zr₆ + methanetetrabenzoate'],['PCN-521','8-c Zr₆ + tetrahedral tetracarboxylate'],['PCN-605-H','','10.1021/jacs.7b09973','GERBEN'],['UMCM-312','','10.1021/acs.cgd.6b00698','EMIYUW']]},
+ftw:{t:'ftw',x:'(4,12)-c net: cuboctahedral 12-c and square 4-c nodes.',m:[['MOF-525','12-c Zr₆ + TCPP'],['MOF-1211/1213','','10.1021/jacs.8b02192',''],['PCN-94','','10.1021/ja5006866',''],['PCN-228/229/230','','10.1021/ja5111317',''],['NU-1100','','10.1002/chem.201402895',''],['NU-1101/1102/1103/1104','','10.1021/ja512973b',''],['NU-1105','','10.1021/jacs.5b08860','']]},
+rht:{t:'rhombicuboctahedron + triangle',x:'(3,24)-c net; the 24-c node is the supermolecular building block of rht-MOFs.',m:[['rht-MOF-1, NOTT-112, NU-100','24 paddlewheels form cuboctahedral SBBs, joined by tritopic hexacarboxylates']]},
+mtn:{t:'MTN (ZSM-39) zeolite net',x:'Trinodal (4,4,4)-c net; tiled by pentagonal dodecahedra [5¹²] and hexakaidecahedra [5¹².6⁴].',m:[['MIL-100, MIL-101','supertetrahedra placed on the vertices of mtn'],['MIL-101_NDC','','10.1002/anie.200805980','(modelled)']]}};
+const MOFPOOL=['pcu','dia','srs','nbo','sod','fcu','bcu','tbo','pto','pts','acs','soc','she','csq','scu','flu','ftw','rht','etb','ctn','bor','sql','hcb'];
+const PAIRS=[['tbo','bor'],['dia','lon'],['pts','lvt'],['soc','she'],['csq','scu'],['fcu','bcu'],['nbo','cds'],['srs','ths']];
+
+let D=null; const CUR=GROUPS.flatMap(g=>g[1]);let NAMES=CUR,GRP=GROUPS;const OPEN=new Set();
+const GH={'2D regular':'Regular tilings: the plane tiled by one kind of regular polygon, all vertices alike. Only three exist: 3<sup>6</sup> (<b>hxl</b>), 4<sup>4</sup> (<b>sql</b>) and 6<sup>3</sup> (<b>hcb</b>).','2D Archimedean':'Archimedean (semiregular) tilings: two or more kinds of regular polygons, every vertex surrounded in the same way (vertex-transitive). There are exactly eight; each is named by its vertex configuration, e.g. 3.6.3.6 for <b>kgm</b>.'};
+const NOD=['uninodal','binodal','trinodal','quadrinodal','quinquenodal','multinodal'];
+function buildGroups(){const g2=GROUPS.filter(([g])=>g.startsWith('2D')),buckets=new Map();
+  const keyOf=n=>{const k=n.vinfo.length,c=n.vinfo.map(v=>v.cn).sort((a,b)=>a-b),mx=c[k-1];
+    if(k===1){const b=mx<=3?0:mx===4?1:mx<=6?2:3;return[k*10+b,`uninodal ${['3-c','4-c','5- and 6-c','8-c and higher'][b]}`]}
+    if(k===2){const lo=c[0],b=lo===3?(mx===4?0:1):lo===4?2:3;return[k*10+b,`binodal ${['(3,4)-c','(3,x)-c','(4,x)-c','(5+,x)-c'][b]}`]}
+    if(k===3)return[30,'trinodal'];return[k>=6?60:k*10,k>=6?'multinodal (6 and more)':NOD[k-1]]};
+  for(const x of Object.keys(D)){const n=D[x];if(n.dims===2)continue;const[o,l]=keyOf(n);if(!buckets.has(o))buckets.set(o,[l,[]]);buckets.get(o)[1].push(x)}
+  const cv=x=>D[x].vinfo.map(v=>v.cn).sort((a,b)=>a-b),cmpC=(a,b)=>{const p=cv(a),q=cv(b);if(p.length!==q.length)return p.length-q.length;for(let i=0;i<p.length;i++)if(p[i]!==q[i])return p[i]-q[i];return 0};
+  const g3=[...buckets.entries()].sort((a,b)=>a[0]-b[0]).map(([,[l,ns]])=>[l,ns.sort((a,b)=>cmpC(a,b)||a.localeCompare(b))]);
+  GRP=[...g2,...g3];NAMES=GRP.flatMap(g=>g[1])}
+const fs=s=>'<span>['+s.slice(1,-1).replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')+']</span>';
+const ps=s=>'{'+s.replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')+'}';
+const vsym=s=>s.replace(/(\d+)\((\d+)\)/g,'$1<sub>$2</sub>').replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>');
+const CHEM={ThSi2:'ThSi₂',CdSO4:'CdSO₄',MgCu2:'MgCu₂',Pt3O4:'Pt₃O₄',SrAl2:'SrAl₂',C3N4:'C₃N₄',Cu3Au:'Cu₃Au',SrSi2:'SrSi₂','K3,4 net':'K<sub>3,4</sub> net'};
+const SUB='₀₁₂₃₄₅₆₇₈₉',chemF=x=>CHEM[x]||(/^(?:[A-Za-z][a-z]?\d*){2,}$/.test(x)&&/\d/.test(x)&&/[A-Z]/.test(x)?x.replace(/^re/,'Re').replace(/\d/g,d=>SUB[d]):x);
+const human=n=>(n.rcsr?[...n.rcsr.names,...n.rcsr.other]:[]).filter(x=>!/^(sqc\d+|OKH\d+\w*\+?|[\d.]+|\d+\/\d+\/.*|h-\d+|[A-Z]\*\d*|.*\^.*)$/.test(x)).map(chemF);
+const ttl=n=>META[n.name]?.t&&META[n.name].t!==n.name?META[n.name].t:(human(n).find(x=>!/^[A-Za-z]+-\d+$/.test(x))||'');
+const trSym=n=>n.dims===2?'p&thinsp;q&thinsp;r':'p&thinsp;q&thinsp;r&thinsp;s';
+const trHelp=n=>n.dims===2?'Transitivity <i>p q r</i>: numbers of symmetry-distinct vertices (<i>p</i>), edges (<i>q</i>) and faces (<i>r</i>) of the tiling.':'Transitivity <i>p q r s</i>: numbers of symmetry-distinct vertices (<i>p</i>), edges (<i>q</i>), faces (<i>r</i>) and tiles (<i>s</i>) of the natural tiling. 1111 = regular net.';
+const trVal=n=>{const a=trArr(n);return a.join(a.some(x=>x.length>1)?' &nbsp;':'&thinsp;')};
+const help=t=>`<button class="help" type="button" aria-label="Explain" data-tip="${t.replace(/"/g,'&quot;')}">?</button>`;
+const trArr=n=>{if(n.rcsr?.trans2d){const t=n.rcsr.trans2d;return t.length===3?t.split(''):[t]}const u=x=>(x===undefined||x===null||x==='0'||x===0)?'–':String(x);return n.dims===2?[u(n.nvorb),u(n.neorb),'–']:[u(n.nvorb),u(n.neorb),u(n.rcsr?.faces),u(n.rcsr?.tiles)]};
+const trans=n=>trArr(n).join(' ');
+const tl=(n,s)=>n.dims===2?s.slice(1,-1)+'-gon':fs(s);
+const bn=t=>{if(!t||!D)return t||'';const STOP=new Set(['the','hex','ana','one','all','are','and']),re=new RegExp('\\b('+Object.keys(D).filter(k=>!STOP.has(k)).sort((a,b)=>b.length-a.length).join('|')+')(-[a-z]+)?\\b','g');
+  let inA=0;return t.split(/(<[^>]+>)/).map(p=>{if(p.startsWith('<')){if(/^<a[\s>]/i.test(p))inA++;else if(/^<\/a>/i.test(p))inA=Math.max(0,inA-1);return p}
+    return p.replace(re,m=>{const tgt=D[m]?m:m.replace(/-[a-z]+$/,'');return inA||tgt===S.net||!D[tgt]?`<b class="rs">${m}</b>`:`<a class="nl" href="#${tgt}"><b class="rs">${m}</b></a>`})}).join('')};
+const cleanCit=c=>{const J=[[/^Chem\. Vommun\.|^chemComm,?|^CrystEngComm\. 49/,m=>m.startsWith('CrystEngComm')?'Chem. Commun. 49':'Chem. Commun.'],[/^ACSNano/,'ACS Nano'],[/^JACS,?|^J\. Amer?\. Chem\. Soc\.?|^J\. Am\. chem\. Soc\./i,'J. Am. Chem. Soc.'],[/^Angew,? Chem\. Int\. Ed\.\s*/,'Angew. Chem., Int. Ed. '],[/^Angew\. Chem\. Int\. Ed\.\s*/,'Angew. Chem., Int. Ed. '],[/^Chem[,.] Rev[,.]?\s*/,'Chem. Rev. '],[/^Science[.,]?\s*/,'Science '],[/^Central Eur\. J\. Chem\./,'Cent. Eur. J. Chem.'],[/^Nature,\s*/,'Nature '],[/^J\. Chem\. Theory Comp\./,'J. Chem. Theory Comput.'],[/^CrystEngComm\./,'CrystEngComm']];
+  let t=c.replace(/\s*see SI$/,'');for(const[re,r]of J)t=t.replace(re,r);return t.replace(/\s+/g,' ').replace(/ ,/g,',').replace(/(\d)\. (\d)/,'$1, $2')};
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',sup=k=>String(k).replace(/\d/g,d=>SUP[d]);
+const caret=t=>t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
+const conn=n=>{const c=n.vinfo.map(v=>v.cn).sort((a,b)=>a-b);if(c.length===1)return c[0]+'-c';return '('+c.join(',')+')-c'};
+
+// ---------- geometry ----------
+function prep(n){if(n.adj)return n;n.adj=n.V.map(()=>[]);for(const[i,j,a,b,c]of n.E){n.adj[i].push([j,[a,b,c]]);n.adj[j].push([i,[-a,-b,-c]])}return n}
+const cart=(M,f)=>new THREE.Vector3(f[0]*M[0][0]+f[1]*M[1][0]+f[2]*M[2][0],f[0]*M[0][1]+f[1]*M[1][1]+f[2]*M[2][1],f[0]*M[0][2]+f[1]*M[1][2]+f[2]*M[2][2]);
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+function defK(n,m){if(n.dims===3)return 1;return defCells(n)}
+function defCells(n){const mc=Math.max(...n.vinfo.map(x=>x.cn));if(n.dims===3&&mc>=12)return 1;if(n.dims===3&&mc>=8&&n.V.length<=12)return 2;return n.dims===2?(n.V.length<3?5:4):n.V.length>40?1:n.V.length>12?2:n.V.length>3?2:3}
+function block(n,k){const per=n.dims===2?[k,k,0]:[k,k,k],e=1e-3,map=new Map(),pts=[];
+  const zr=n.dims===2?[0]:range(-1,k);
+  for(const tx of range(-1,k))for(const ty of range(-1,k))for(const tz of zr)n.V.forEach((v,i)=>{const t=[tx,ty,tz],f=add(v,t);
+    if(f.every((x,a)=>a===2&&n.dims===2||x>=-e&&x<=per[a]+e)){map.set(i+','+t,pts.length);pts.push({i,t,f})}});
+  if(S.join!==false)joinFrags(n,pts,map,per);
+  const ed=[],ge=[],gh=[],gmap=new Map();pts.forEach((p,a)=>{for(const[j,s]of n.adj[p.i]){const t=add(p.t,s),key=j+','+t,b=map.get(key);
+    if(b!==undefined){if(b>a)ed.push([a,b])}else{let g=gmap.get(key);if(g===undefined){g=gh.length;gmap.set(key,g);gh.push({i:j,t,f:add(n.V[j],t)})}ge.push([a,g])}}});
+  return{pts,ed,per,gh,ge}}
+function joinFrags(n,pts,map,per){const key=(i,t)=>i+','+t,lo=-.75,inB=f=>f.every((x,a)=>(a===2&&n.dims===2)||(x>=lo&&x<=per[a]-lo));
+  for(let it=0;it<60;it++){const comp=new Array(pts.length).fill(-1),sizes=[];
+    pts.forEach((p,a)=>{if(comp[a]>=0)return;const c=sizes.length;let sz=0;const st=[a];comp[a]=c;while(st.length){const x=st.pop();sz++;const q=pts[x];for(const[j,s]of n.adj[q.i]){const b=map.get(key(j,add(q.t,s)));if(b!==undefined&&comp[b]<0){comp[b]=c;st.push(b)}}}sizes.push(sz)});
+    if(sizes.length<=1)return;const main=sizes.indexOf(Math.max(...sizes));
+    const prev=new Map(),Q=[];pts.forEach((p,a)=>{if(comp[a]===main){const k=key(p.i,p.t);prev.set(k,null);Q.push({i:p.i,t:p.t,k})}});
+    let hit=null;for(let h=0;h<Q.length&&!hit;h++){const q=Q[h];for(const[j,s]of n.adj[q.i]){const t=add(q.t,s),k=key(j,t);if(prev.has(k))continue;
+        const b=map.get(k);if(b!==undefined){if(comp[b]!==main){prev.set(k,q.k);hit=k;break}continue}
+        if(!inB(add(n.V[j],t)))continue;prev.set(k,q.k);Q.push({i:j,t,k})}}
+    if(!hit)return;let k=prev.get(hit);while(k&&!map.has(k)){const[i,...t]=k.split(',').map(Number);map.set(k,pts.length);pts.push({i,t,f:add(n.V[i],t)});k=prev.get(k)}}}
+function range(a,b){const r=[];for(let x=a;x<=b;x++)r.push(x);return r}
+const Y=new THREE.Vector3(0,1,0);
+function spheres(P,cols,r,op=1){const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshPhysicalMaterial({roughness:.3,metalness:0,clearcoat:.7,clearcoatRoughness:.2,transparent:op<1,opacity:op,depthWrite:op>=1}),Math.max(P.length,1));im.count=P.length;
+  const m=new THREE.Matrix4();P.forEach((p,k)=>{const s=Array.isArray(r)?r[k]:r;m.makeScale(s,s,s).setPosition(p);im.setMatrixAt(k,m);im.setColorAt(k,new THREE.Color(cols[k]))});return im}
+function sticks(pairs,r,col,op=1){const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,16,1,true),new THREE.MeshPhysicalMaterial({roughness:.35,metalness:.05,clearcoat:.5,clearcoatRoughness:.25,color:0xffffff,transparent:op<1,opacity:op,depthWrite:op>=1}),Math.max(pairs.length,1));
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion();im.count=pairs.length;
+  pairs.forEach(([a,b,c,rr],k)=>{const d=b.clone().sub(a),L=d.length(),w=rr||r;q.setFromUnitVectors(Y,d.normalize());m.compose(a.clone().add(b).multiplyScalar(.5),q,new THREE.Vector3(w,L,w));im.setMatrixAt(k,m);im.setColorAt(k,new THREE.Color(c||col))});return im}
+function cellBox(M,per,dims,sc=1){const per0=per;const sh=[0,1,2].map(i=>Math.max(0,Math.floor((((per&&per[i])||1)-1)/2))),big=Math.max(...(per0||[1]))>1,co=big&&M.cso?M.cso:[0,0,0],cS=(M,f)=>cart(M,[f[0]+sh[0]+co[0],f[1]+sh[1]+co[1],f[2]+(dims===2?0:sh[2]+co[2])]);per=dims===2?[1,1,0]:[1,1,1];const o=[0,0,0],c=[],P=[];const L=dims===2?[[0,0,0],[per[0],0,0],[per[0],per[1],0],[0,per[1],0]]:null;
+  if(dims===2){for(let k=0;k<4;k++)P.push(cS(M,L[k]),cS(M,L[(k+1)%4]))}
+  else{for(const a of[0,1,2])for(const u of[0,1])for(const v of[0,1]){const b=(a+1)%3,cc=(a+2)%3,s=[0,0,0],e=[0,0,0];s[b]=e[b]=u*per[b];s[cc]=e[cc]=v*per[cc];e[a]=per[a];P.push(cS(M,s),cS(M,e))}}
+  const pr=[];for(let k=0;k<P.length;k+=2)pr.push([P[k],P[k+1]]);const g=new THREE.Group(),ext=Math.max(...[[1,0,0],[0,1,0]].concat(dims===2?[]:[[0,0,1]]).map(f=>cart(M,f).length()))*Math.max(1,...(per0||[1])),cw=Math.max(.007,.0022*ext)*sc,cc=dark()?'#d5dae2':'#1d2433';g.add(sticks(pr,cw,cc,1));g.add(spheres(P,P.map(()=>cc),cw,1));return g}
+function dark(){const u=document.documentElement.dataset.userTheme;if(u)return u==='dark';const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function css(v){const d=dark();return{'--rod':d?'#ffa31f':'#ff9500','--mute':d?'#97a0ad':'#5d6672'}[v]}
+function augMat(col){return new THREE.MeshStandardMaterial({color:col,roughness:.45,metalness:0,side:THREE.DoubleSide,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})}
+function meshFrom(pos,col,op=1){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:col,roughness:.38,metalness:0,clearcoat:.5,clearcoatRoughness:.25,side:THREE.DoubleSide,flatShading:true,transparent:op<1,opacity:op,depthWrite:op>=1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))}
+
+// ---------- viewer ----------
+const viewers=[];
+class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialias:true,alpha:true});this.r.setPixelRatio(Math.min(devicePixelRatio,2));this.r.toneMapping=THREE.NoToneMapping;this.r.outputColorSpace=THREE.SRGBColorSpace;el.prepend(this.r.domElement);
+  this.scene=new THREE.Scene();this.pcam=new THREE.PerspectiveCamera(32,1,.05,500);this.pcam.up.set(0,0,1);this.ocam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000);this.ocam.up.set(0,0,1);this.oh=5;this.cam=this.pcam;this.ctl=new OrbitControls(this.cam,this.r.domElement);this.ctl.enableDamping=true;this.ctl.autoRotateSpeed=1.2;
+  this.amb=new THREE.AmbientLight(0xffffff,.9);this.scene.add(this.amb);const dl=new THREE.DirectionalLight(0xffffff,1.9);dl.position.set(3,5,6);this.key=dl;const fl=new THREE.DirectionalLight(0xffffff,.55);fl.position.set(-5,-2,3);this.fill=fl;this.cam.add(fl);this.cam.add(dl);this.scene.add(this.cam);
+  this.root=new THREE.Group();this.scene.add(this.root);this.ro=new ResizeObserver(()=>this.size());this.ro.observe(el);viewers.push(this)}
+ size(){const w=this.el.clientWidth,h=this.el.clientHeight;if(!w||!h)return;this.r.setSize(w,h,false);this.asp=w/h;this.pcam.aspect=w/h;this.pcam.updateProjectionMatrix();this.ortho()}
+ ortho(){const a=this.asp||1,o=this.ocam;o.left=-this.oh*a;o.right=this.oh*a;o.top=this.oh;o.bottom=-this.oh;o.updateProjectionMatrix()}
+ setOrtho(on){const to=on?this.ocam:this.pcam;if(to===this.cam)return;const fr=this.cam,t=this.ctl.target,dist=fr.position.distanceTo(t);
+  to.position.copy(fr.position);to.quaternion.copy(fr.quaternion);to.up.copy(fr.up);
+  if(on){this.oh=dist*Math.tan(THREE.MathUtils.degToRad(16))/(fr.zoom||1);to.zoom=1;this.ortho()}else{const d=this.oh/Math.tan(THREE.MathUtils.degToRad(16))/(fr.zoom||1);to.position.copy(t).add(fr.position.clone().sub(t).normalize().multiplyScalar(d))}
+  to.add(this.key);to.add(this.fill);this.scene.remove(fr);this.scene.add(to);this.cam=to;this.ctl.object=to;this.ctl.update()}
+ clear(){this.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});this.root.clear()}
+ add(o){this.root.add(o);return o}
+ frame(pts,dims,keep){const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3());this.root.position.copy(c).negate();
+  const R=Math.max(b.getSize(new THREE.Vector3()).length()/2,1.2);this.R=R;if(keep&&this.framed)return;this.framed=true;this.home(dims)}
+ home(dims){let d;if(dims===2){const M=this.M2,bb=M?new THREE.Vector3(M[1][0],M[1][1],0).normalize():new THREE.Vector3(1,0,0),up=new THREE.Vector3(-bb.y,bb.x,0);d=up.multiplyScalar(-.18).add(new THREE.Vector3(0,0,1)).normalize()}else d=new THREE.Vector3(.32,-.95,.2).normalize();const dist=this.R/Math.sin(THREE.MathUtils.degToRad(16))*1.02;if(this.cam===this.ocam){this.oh=this.R*1.02;this.ocam.zoom=1;this.ortho()}
+  this.cam.position.copy(d.multiplyScalar(dist));this.ctl.target.set(0,0,0);this.ctl.update()}
+ enablePick(cb){const rc=new THREE.Raycaster(),el=this.r.domElement;let d0=null;
+  el.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
+  el.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>5)return;const r=el.getBoundingClientRect();
+    rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.cam);
+    const objs=[];this.root.traverse(o=>{if(o.userData.pick)objs.push(o)});const h=rc.intersectObjects(objs,false)[0];cb(h?h.object.userData.pick[h.instanceId]:null)})}
+ look(k){if(this.lk===k)return;this.lk=k;if(k==='flat'){this.amb.intensity=2.8;this.key.intensity=.3;this.key.position.set(3,5,6);this.fill.intensity=0;this.fill.position.set(-5,-2,3)}else if(k==='aug'){this.amb.intensity=.5;this.key.intensity=2.2;this.key.position.set(3,5,6);this.fill.intensity=.5;this.fill.position.set(-5,-2,3)}else if(k==='tile'){this.amb.intensity=.38;this.key.intensity=2.5;this.key.position.set(-3,6,5);this.fill.intensity=.45;this.fill.position.set(5,-3,2)}else{this.amb.intensity=.9;this.key.intensity=1.9;this.key.position.set(3,5,6);this.fill.intensity=.55;this.fill.position.set(-5,-2,3)}}
+ viewAlong(n,ax){if(n.dims===2){this.M2=n.M;return this.home(2)}const M=n.M,v=new THREE.Vector3(...M[ax]).normalize(),upAx=ax===2?1:2,u=new THREE.Vector3(...M[upAx]).normalize();
+  const t=this.ctl.target,dist=this.cam.position.distanceTo(t);let dir=v.clone();if(ax===2||Math.abs(v.z)>.999)dir.addScaledVector(u,-.002).normalize();
+  this.cam.position.copy(t).addScaledVector(dir,dist);this.ctl.update()}
+ tick(){this.ctl.update();this.r.render(this.scene,this.cam)}}
+(function loop(){viewers.forEach(v=>v.el.offsetParent&&v.tick());requestAnimationFrame(loop)})();
+
+// ---------- renderers ----------
+function drawNet(v,n,k,box,{aug=false,hideCell=false,mono=false}={}){v.clear();v.look(aug?'aug':'std');const{pts,ed,per,gh,ge}=block(n,k),P=pts.map(p=>cart(n.M,p.f)),G=gh.map(p=>cart(n.M,p.f));
+  const mxc=Math.max(...n.vinfo.map(x=>x.cn)),sr=mxc>=12?.075:mxc>=8?.09:.11,er=mxc>=12?.012:mxc>=8?.018:.028;
+  const fo=v===V1?S.focus:v.focus,F=!aug&&fo,ISO=v===V1&&S.isolate;
+  if(F){const fk=fo.i+','+fo.t,fa=pts.findIndex(p=>p.i+','+p.t===fk),x0=cart(n.M,add(n.V[fo.i],fo.t)),
+      nb=n.adj[fo.i].map(([j,s])=>({i:j,p:cart(n.M,add(add(n.V[j],s),fo.t))})),dim=dark()?'#3a404a':'#d9dce1';
+    const others=pts.map((p,a)=>a).filter(a=>a!==fa);
+    if(!ISO){v.add(spheres(others.map(a=>P[a]),others.map(a=>VC[n.vorb[pts[a].i]]),sr*.8,.18));v.add(sticks(ed.map(([a,b])=>[P[a],P[b]]),er*.7,css('--rod'),.15))}
+    const fm=spheres([x0],[VC[n.vorb[fo.i]]],sr*1.6);v.add(fm);
+    const nm=spheres(nb.map(q=>q.p),nb.map(q=>VC[n.vorb[q.i]]),sr*1.15);v.add(nm);
+    v.add(sticks(nb.map(q=>[x0,q.p]),Math.max(er*.8,.011),VC[n.vorb[fo.i]],.75));
+    const tr=n.aug[fo.i],pos=[];for(const t of tr)for(const q of t){const p=nb[q].p;pos.push(p.x,p.y,p.z)}
+    if(pos.length){const m=meshFrom(pos,VC[n.vorb[fo.i]],.22);m.material.flatShading=true;v.add(m);
+      const C=nb.map(q=>q.p),ec=new Map(),nm=t=>C[t[1]].clone().sub(C[t[0]]).cross(C[t[2]].clone().sub(C[t[0]])).normalize(),fe=[];
+      tr.forEach(t=>{const N=nm(t);[[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]].forEach(([x,y])=>{const k=x<y?x+'_'+y:y+'_'+x;(ec.get(k)||ec.set(k,[]).get(k)).push(N)})});
+      ec.forEach((ns,k)=>{if(ns.length===1||Math.abs(ns[0].dot(ns[1]))<.999){const[x,y]=k.split('_').map(Number);fe.push([C[x],C[y]])}});
+      const ew=Math.max(er*1.1,.016),ek=dark()?'#e6e8ec':'#111418';v.add(sticks(fe,ew,ek));v.add(spheres(C,C.map(()=>ek),ew))}
+    if(ISO){v.framed=false;(v.M2=n.M,v).frame([x0,...nb.map(q=>q.p)],n.dims,false);v.R=Math.max(v.R*1.05,1.1);v.home(n.dims)}else{if(box&&!hideCell)v.add(cellBox(n.M,per,n.dims));(v.M2=n.M,v).frame(P,n.dims,true)}return}
+  if(!aug){const sm=spheres(P,pts.map(p=>VC[mono?0:n.vorb[p.i]]),sr);sm.userData.pick=pts.map(p=>({i:p.i,t:p.t}));v.add(sm);v.add(sticks(ed.map(([a,b])=>[P[a],P[b]]),er,css('--rod')));
+    if(S.ghost===true&&G.length){v.add(spheres(G,gh.map(p=>VC[mono?0:n.vorb[p.i]]),sr*.6,.35));v.add(sticks(ge.map(([a,g])=>[P[a],G[g]]),er*.8,css('--rod'),.45))}}
+  else{const mx=Math.max(...n.vinfo.map(x=>x.cn)),rr=mx>=8?.34:.3,byO={},fr=[],jt=[],RC='#f0a020',rw=mx>=12?.012:mx>=8?.014:mx>=6?.018:.022;
+    pts.forEach((p,a)=>{const x0=cart(n.M,n.V[p.i]);const C=n.adj[p.i].map(([j,s])=>cart(n.M,add(n.V[j],s)).sub(x0).normalize().multiplyScalar(rr).add(P[a]));
+      const o=mono?0:n.vorb[p.i];(byO[o]??=[]);const tr=n.aug[p.i];for(const t of tr)for(const q of t)byO[o].push(C[q].x,C[q].y,C[q].z);
+      const ec=new Map(),nm=t=>C[t[1]].clone().sub(C[t[0]]).cross(C[t[2]].clone().sub(C[t[0]])).normalize();
+      tr.forEach(t=>{const N=nm(t);[[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]].forEach(([x,y])=>{const k=x<y?x+'_'+y:y+'_'+x;(ec.get(k)||ec.set(k,[]).get(k)).push(N)})});
+      ec.forEach((ns,k)=>{if(ns.length===1||Math.abs(ns[0].dot(ns[1]))<.999){const[x,y]=k.split('_').map(Number);fr.push([C[x],C[y]])}});
+      C.forEach(c=>jt.push(c))});
+    for(const o in byO){const m=meshFrom(byO[o],AC[o],1);m.material.dispose();m.material=augMat(AC[o]);v.add(m)}
+    v.add(sticks(fr,rw,RC));v.add(spheres(jt,jt.map(()=>RC),rw));
+    v.add(sticks(ed.map(([a,b])=>{const d=P[b].clone().sub(P[a]).normalize().multiplyScalar(rr);return[P[a].clone().add(d),P[b].clone().sub(d)]}),rw,RC));
+    if(S.ghost===true&&G.length)v.add(sticks(ge.map(([a,g])=>{const d=G[g].clone().sub(P[a]).normalize().multiplyScalar(rr);return[P[a].clone().add(d),G[g].clone().sub(d)]}),rw*.8,RC,.4))}
+  if(box&&!hideCell)v.add(cellBox(n.M,per,n.dims));(v.M2=n.M,v).frame(P,n.dims,true)}
+function roundTile(F,lev=3,it=6){const key=p=>p.x.toFixed(4)+','+p.y.toFixed(4)+','+p.z.toFixed(4),vm=new Map(),V=[],T=[];
+  const vid=p=>{const k=key(p);let i=vm.get(k);if(i===undefined){i=V.length;vm.set(k,i);V.push(p.clone())}return i};
+  for(const f of F){const c=f.reduce((s,p)=>s.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/f.length),ci=vid(c);f.forEach((p,q)=>T.push([ci,vid(p),vid(f[(q+1)%f.length])]))}
+  let tris=T;for(let l=0;l<lev;l++){const mm=new Map(),mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;let i=mm.get(k);if(i===undefined){i=V.length;mm.set(k,i);V.push(V[a].clone().add(V[b]).multiplyScalar(.5))}return i};
+    const nt=[];for(const[a,b,c]of tris){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nt.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca])}tris=nt}
+  const nb=V.map(()=>new Set());for(const[a,b,c]of tris){nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b)}
+  const c0=V.reduce((s,p)=>s.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/V.length),r0=V.reduce((s,p)=>s+p.distanceTo(c0),0)/V.length,P0=V.map(p=>p.clone());
+  const step=f=>{const D=V.map((p,i)=>{const s=new THREE.Vector3();nb[i].forEach(j=>s.add(V[j]));return s.multiplyScalar(1/nb[i].size).sub(p)});V.forEach((p,i)=>p.addScaledVector(D[i],f))};
+  for(let k=0;k<it;k++)step(.5);
+  V.forEach((p,i)=>p.lerp(P0[i],.35));
+  const r1=V.reduce((s,p)=>s+p.distanceTo(c0),0)/V.length,sc=r0/r1;V.forEach(p=>p.sub(c0).multiplyScalar(sc).add(c0));
+  return{V,tris}}
+function drawAugA(v,n,k,box,mono){v.clear();v.look(n.dims===2?'flat':'aug');const A=n.A;if(!A.adj){A.dims=n.dims;prep(A)}
+  const{pts,per}=block(A,k),key=(i,t)=>i+','+t,map=new Map(),P=[],L=[];const addp=(i,t)=>{const kk=key(i,t);let a=map.get(kk);if(a===undefined){a=P.length;map.set(kk,a);L.push({i,t});P.push(cart(A.M,add(A.V[i],t)))}return a};
+  const figs=new Map();for(const p of pts){const c=A.comp[p.i],o=A.off[p.i],T=[p.t[0]-o[0],p.t[1]-o[1],p.t[2]-o[2]],fk=c+'|'+T;if(!figs.has(fk))figs.set(fk,{c,T})}
+  const byO={};const det=M=>Math.abs(new THREE.Matrix3().set(...M.flat()).determinant()),sc=n.dims===2?Math.sqrt(det(A.M)/det(n.M)):Math.cbrt(det(A.M)/det(n.M)),mx=Math.max(...n.vinfo.map(x=>x.cn)),rw=(mx>=12?.009:mx>=8?.011:mx>=6?.014:.017)*Math.max(1,sc),RC='#f0a020';
+  figs.forEach(({c,T})=>{const C=A.C[c],idx=C.m.map(([i,a,b,cc])=>addp(i,add([a,b,cc],T))),o=mono?0:C.o;const arr=(byO[o]??=[]);
+    for(const t of C.tri)for(const q of t){const p=P[idx[q]];arr.push(p.x,p.y,p.z)}});
+  const ed=[],ge=[],G=[],gmap=new Map();L.forEach((p,a)=>{for(const[j,s]of A.adj[p.i]){const t=add(p.t,s),kk=key(j,t),b=map.get(kk);
+    if(b!==undefined){if(b>a)ed.push([P[a],P[b]])}else{let g=gmap.get(kk);if(g===undefined){g=G.length;gmap.set(kk,g);G.push(cart(A.M,add(A.V[j],t)))}ge.push([P[a],G[g]])}}});
+  for(const o in byO){const m=meshFrom(byO[o],AC[o],1);m.material.dispose();m.material=augMat(AC[o]);v.add(m)}
+  v.add(sticks(ed,rw,RC));v.add(spheres(P,P.map(()=>RC),rw));
+  if(S.ghost===true&&ge.length)v.add(sticks(ge.map(([a,g])=>[a,a.clone().lerp(g,.5)]),rw*.8,RC,.4));
+  if(box)v.add(cellBox(A.M,per,n.dims));(v.M2=n.M,v).frame(P,n.dims,true)}
+function drawTiles(v,n,k,box,show,shrink){v.clear();v.look(n.dims===2?'flat':'tile');const per=[k,k,k],byO={},lines=[],all=[],rnd=n.dims===3&&S.round!==false,RO={},NV=new Map(),NE=new Map();
+  const HT=v===V1?S.hidden:null,K2={},KR={};n.tiles.forEach((tile,ti)=>{if(show[tile.orb]===false)return;for(const tx of range(0,k-1))for(const ty of range(0,k-1))for(const tz of(n.dims===2?[0]:range(0,k-1))){const T=[tx,ty,tz],tk=ti+'|'+T;if(HT&&HT.has(tk))continue;
+    const F=tile.faces.map(f=>f.map(([i,a,b,c])=>cart(n.M,add(add(n.V[i],[a,b,c]),T))));
+    if(S.tEdges||S.tVerts)tile.faces.forEach(f=>f.forEach(([i,a,b,c],q)=>{const t=add([a,b,c],T),[j,a2,b2,c2]=f[(q+1)%f.length],t2=add([a2,b2,c2],T),k1=i+','+t,k2=j+','+t2;
+      NV.set(k1,{i,t});const ek=k1<k2?k1+'|'+k2:k2+'|'+k1;if(!NE.has(ek))NE.set(ek,[{i,t},{i:j,t:t2}])}));const uniq=new Map();F.flat().forEach(p=>uniq.set(p.toArray().map(x=>x.toFixed(3)).join(),p));
+    const cen=[...uniq.values()].reduce((s,p)=>s.add(p),new THREE.Vector3()).multiplyScalar(1/uniq.size);const sh=p=>p.clone().sub(cen).multiplyScalar(shrink).add(cen);
+    if(rnd){const{V,tris}=roundTile(F.map(f=>f.map(sh)));const R=(RO[tile.orb]??={p:[],i:[]}),off=R.p.length/3;V.forEach(p=>{R.p.push(p.x,p.y,p.z);all.push(p)});tris.forEach(t=>{R.i.push(t[0]+off,t[1]+off,t[2]+off);(KR[tile.orb]??=[]).push(tk)});continue}
+    const arr=(byO[tile.orb]??=[]);for(const f of F){const g=f.map(sh),fc=g.reduce((s,p)=>s.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/g.length);
+      g.forEach((p,q)=>{const r=g[(q+1)%g.length];arr.push(fc.x,fc.y,fc.z,p.x,p.y,p.z,r.x,r.y,r.z);(K2[tile.orb]??=[]).push(tk);lines.push(p,r)});all.push(...g)}}});
+  for(const o in byO){const m=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(byO[o],3)),new THREE.MeshStandardMaterial({color:TC[o%TC.length],roughness:.82,metalness:0,side:THREE.DoubleSide,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));m.geometry.computeVertexNormals();m.userData.tk=K2[o];v.add(m)}
+  for(const o in RO){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(RO[o].p,3));g.setIndex(RO[o].i);g.computeVertexNormals();
+    const mm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TC[o%TC.length],roughness:.82,metalness:0,side:THREE.DoubleSide}));mm.userData.tk=KR[o];v.add(mm)}
+  if(lines.length)v.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines),new THREE.LineBasicMaterial({color:0x1b2330,transparent:true,opacity:.35})));
+  if(v===V1&&(S.tEdges||S.tVerts)){const pos=q=>cart(n.M,add(n.V[q.i],q.t)),mxc=Math.max(...n.vinfo.map(x=>x.cn)),er=mxc>=12?.012:mxc>=8?.018:.028,sr=mxc>=12?.075:mxc>=8?.09:.11;
+    if(S.tEdges){const ec=dark()?'#c9ced6':'#3b4250';v.add(sticks([...NE.values()].map(([a,b])=>[pos(a),pos(b)]),er,ec));if(!S.tVerts){const L=[...NV.values()];v.add(spheres(L.map(pos),L.map(()=>ec),er))}}
+    if(S.tVerts){const L=[...NV.values()];v.add(spheres(L.map(pos),L.map(q=>VC[n.vorb[q.i]]),sr))}}
+  if(box)v.add(cellBox(n.M,n.dims===2?[k,k,0]:per,n.dims));const cb=[];for(const a of[0,k])for(const b of[0,k])for(const c of[0,k])cb.push(cart(n.M,[a,b,c]));(v.M2=n.M,v).frame(all.length?all:cb,n.dims,true)}
+function bfs(n,start,depth,cap=6000){const seen=new Map([[start+',0,0,0',0]]),nodes=[{i:start,t:[0,0,0],d:0}];let fr=[nodes[0]],trunc=false;
+  for(let d=1;d<=depth;d++){const nx=[];for(const p of fr)for(const[j,s]of n.adj[p.i]){const t=add(p.t,s),key=j+','+t;if(!seen.has(key)){seen.set(key,nodes.length);const q={i:j,t,d};nodes.push(q);nx.push(q)}}
+    fr=nx;if(nodes.length>cap){trunc=d;break}}return{nodes,seen,trunc}}
+function drawShells(v,n,orb,depth){v.clear();v.look('std');const start=n.vorb.indexOf(orb),{nodes,seen}=bfs(n,start,depth),P=nodes.map(p=>cart(n.M,add(n.V[p.i],p.t)));
+  v.add(spheres(P,nodes.map(p=>SC[Math.min(p.d,SC.length-1)]),nodes.map(p=>p.d?.1:.17)));
+  const E=[],intra=$('#intra')?.checked;nodes.forEach((p,a)=>{for(const[j,s]of n.adj[p.i]){const b=seen.get(j+','+add(p.t,s));if(b!==undefined&&b>a&&(intra||p.d!==nodes[b].d)){const d=Math.max(p.d,nodes[b].d);
+    E.push([P[a],P[b],p.d===nodes[b].d?css('--rod'):SC[Math.min(d,SC.length-1)],p.d===nodes[b].d?.016:.03])}}});v.add(sticks(E,.03));(v.M2=n.M,v).frame(P,n.dims,false);v.home(n.dims)}
+
+// ---------- explore ----------
+const S={tEdges:true,net:'tbo',mode:'net',k:2,orb:0,depth:3,show:{},shrink:.9};let V1,VA,VB,VQ;
+function listHTML(f=''){f=f.trim().toLowerCase();return GRP.map(([g,ns])=>{const items=ns.filter(x=>D[x]).filter(x=>!f||[x,ttl(D[x]),conn(D[x]),...(META[x]?.m||[]).flat(),...human(D[x])].join(' ').toLowerCase().includes(f));
+  const op=f||OPEN.has(g)||ns.includes(S.net);return items.length?`<details class="gd" data-g="${g}" ${op?'open':''}><summary class="grp">${g}${GH[g]?help(GH[g]):''}<span class="gc">${items.length}</span></summary>`+items.map(x=>`<button class="nb" data-n="${x}" data-tip="<b>${x}</b> ${conn(D[x])}${ttl(D[x])?' · '+ttl(D[x]):''}" aria-current="${x===S.net}"><b>${x}</b><span>${conn(D[x])}${ttl(D[x])?' · '+caret(ttl(D[x])):''}</span></button>`).join('')+'</details>':''}).join('')}
+function renderList(){$('#netlist').innerHTML=listHTML($('#filter').value);$$('#netlist details').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.g):OPEN.delete(d.dataset.g)}))}
+function info(n){const m=META[n.name]||{},c=n.cell,cub=c[0]===c[1]&&c[1]===c[2]&&c[3]===90&&c[4]===90&&c[5]===90;
+  const cell=cub?`<i>a</i> = ${c[0].toFixed(4)}`:n.dims===2?`<i>a</i> = ${c[0].toFixed(4)}${c[0]!==c[1]?', <i>b</i> = '+c[1].toFixed(4):''}, <i>γ</i> = ${c[5]}°`:`<i>a</i> = ${c[0].toFixed(4)}${c[1]!==c[0]?', <i>b</i> = '+c[1].toFixed(4):''}, <i>c</i> = ${c[2].toFixed(4)}${c[4]!==90?', <i>β</i> = '+c[4]+'°':''}${c[5]!==90?', <i>γ</i> = '+c[5]+'°':''}`;
+  const tr=trans(n),R=n.rcsr,al=human(n).filter(x=>x!==ttl(n));
+  const tiles=n.tiles?Object.entries(n.tiles.reduce((a,t)=>((a[t.orb]??={sig:t.sig,c:0}).c++,a),{})).map(([o,t])=>`<button type="button" class="chip tchip" data-to="${o}" data-tip="Click to show the tiling with one tile of this kind highlighted"><i class="dot" style="background:${TC[o%TC.length]}"></i>${tl(n,t.sig)}<span class="note">×${t.c}</span></button>`).join(' '):'';
+  $('#info').innerHTML=`<h2>${n.name}</h2><p class="nod">${conn(n)}${n.dims===2?' · 2D layer':''}</p>${ttl(n)?`<p class="ttl">${ttl(n)}</p>`:''}<p>${bn(m.x)}</p>
+  <dl><dt>${n.dims===2?'Plane group':'Space group'}</dt><dd>${sg(n.dims===2?(R?.lg||n.group):n.group)}</dd><dt>Cell</dt><dd>${cell} <span class="note">(${n.edgelen&&n.edgelen[1]-n.edgelen[0]>0.01?`edge lengths ${n.edgelen[0].toFixed(2)}–${n.edgelen[1].toFixed(2)}`:'edge = 1'})</span></dd>
+  <dt>Vertices / cell</dt><dd>${n.V.length} <span class="note">(${n.E.length} edges)</span></dd><dt>Transitivity <i>${trSym(n)}</i> ${help(trHelp(n))}</dt><dd class="mono">${trVal(n)}</dd>
+  <dt>td<sub>10</sub> ${help('Topological density: 1 + the sum of the first ten coordination-sequence terms, averaged over all vertices.')}</dt><dd>${n.td10}</dd>${R?.dual&&R.dual!=='unk'?`<dt>Dual net</dt><dd>${D[R.dual.split(' ')[0]]?`<a href="#${R.dual}"><b class="rs">${R.dual}</b></a>`:`<b class="rs">${R.dual}</b>`}</dd>`:''}${(()=>{const k=(n.rcsr?[...n.rcsr.names,...n.rcsr.other]:[]).map(x=>/^OKH(\d+)([a-z]?)$/.exec(x)).find(Boolean);return k?`<dt>O'Keeffe &amp; Hyde</dt><dd>net ${+k[1]}${k[2]?'('+k[2]+')':''} in <a href="https://doi.org/10.1098/rsta.1980.0150" target="_blank" rel="noopener"><i>Plane nets in crystal chemistry</i></a> (1980)</dd>`:''})()}${al.length?`<dt>Also known as</dt><dd>${bn(al.join(', '))}</dd>`:''}${n.density?`<dt>Density</dt><dd>${n.density} <span class="note">vertices per unit volume</span></dd>`:''}</dl>
+  ${R?.kw?.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px">${R.kw.filter(k=>k!=='good').map(k=>`<span class="kw">${(k==='isohedral tilin'?'isohedral tiling':k)}</span>`).join('')}</div>`:''}<h3>Vertices</h3>${n.vinfo.map((x,o)=>`<div class="vt"><div class="h"><i class="dot" style="background:${(S.mode==='aug'?AC:VC)[o]}"></i>Vertex ${o+1} · ${x.cn}-c <span class="note" style="font-weight:400">×${x.mult} per cell</span></div>
+    <div style="margin-top:4px">Point symbol ${ps(x.ps)}</div>${R&&R.vs[o]&&R.vs[o]!=='unk'?`<div>${n.dims===2?'Vertex configuration':'Vertex symbol'} <span class="mono" style="font-size:12.5px;overflow-wrap:anywhere">${vsym(R.vs[o])}</span></div>`:''}<div class="cs" data-o="${o}"><b class="csl">CS ${help('Coordination sequence: number of vertices in shells 1–10 around this vertex.')}</b>${x.cs.map((v,k)=>`<span class="${S.mode==='shell'&&o===S.orb&&k<S.depth?'on':''}" data-tip="<strong>Shell ${k+1}</strong>: ${v} vertices<br>Click to show shells 1–${k+1} around vertex ${o+1}">${v}</span>`).join('')}</div></div>`).join('')}
+  
+  ${n.tiles?`<h3>${n.dims===2?"Tiling":"Natural tiling"}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${tiles}</div><p class="note" style="margin-top:6px">${n.dims===2?'Polygons per unit cell.':'Tiles per unit cell; face symbol [ring size<sup>number of faces</sup>].'}</p>`:n.dims===3?(R?.tiling&&R.tiling!=='unk'?`<h3>Natural tiling</h3><p>${R.tiling.replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')}</p><p class="note">No 3D view of the tiles for this net (RCSR tiling given as text).</p>`:`<h3>Natural tiling</h3><p class="note">Not known – RCSR lists no natural tiling for this net.</p>`):''}
+  <h3>In MOFs and COFs</h3>${m.m?.length?`<ul class="mof">${m.m.map(([a,b,d,c])=>`<li><b>${a}</b><span>${b?bn(b):''}${[].concat(d||[]).map(x=>`${b?' · ':''}<a href="https://doi.org/${x}" target="_blank" rel="noopener">doi:${x}</a>`).join(b?'':' · ')}${c?` · <span class="note">${/^[A-Z]{6}/.test(c)?'CSD '+c:c.replace(/[()]/g,'')}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="note">No example listed yet.</p>'}
+  ${R?.refs?.length?`<h3>References</h3><ul class="refs">${R.refs.map(r=>r.doi?`<li><a href="https://doi.org/${r.doi}" target="_blank" rel="noopener">${r.t}</a><br><i>${r.j}</i> <b>${r.y}</b>, ${r.v?`<i>${r.v}</i>, `:''}${r.p}.</li>`:`<li>${cleanCit(r.cit)} <a class="note" href="https://scholar.google.com/scholar?q=${encodeURIComponent(cleanCit(r.cit).replace(/<[^>]+>/g,''))}" target="_blank" rel="noopener">search</a></li>`).join('')}</ul>`:''}
+  <p style="margin-top:14px"><button class="linkbtn" id="toCmp">Compare with…</button><a class="linkbtn" href="http://rcsr.net/${n.dims===2?"layers":"nets"}/${n.name}" target="_blank" rel="noopener">RCSR entry</a></p>`;
+  $('#toCmp').onclick=()=>{$('#selA').value=n.name;go('compare')}}
+function sg(g){g=g.replace(/:.*/,'').replace(/\((\d)\)/g,'$1');let o='',i=0;
+  while(i<g.length){const c=g[i];
+    if(/[A-Za-z]/.test(c)){o+=`<i>${c}</i>`;i++}
+    else if(c==='-'&&/\d/.test(g[i+1]||'')){o+=`<span class="ob">${g[i+1]}</span>`;i+=2}
+    else if(i===1&&/\d/.test(c)&&/\d/.test(g[i+1]||'')){o+=`${c}<sub>${g[i+1]}</sub>`;i+=2}
+    else{o+=c;i++}}
+  return `<span class="sg">${o}</span>`}
+function sub(){const n=D[S.net],el=$('#sub');
+  if(S.mode==='tile'&&n.tiles){const o=[...new Set(n.tiles.map(t=>t.orb))].sort();el.innerHTML=o.map(k=>{const t=n.tiles.find(x=>x.orb==k);return`<button class="chip" data-t="${k}" aria-pressed="${S.show[k]!==false}"><i class="dot" style="background:${TC[k%TC.length]}"></i>${tl(n,t.sig)}</button>`}).join('')+
+    `<label class="chk">Shrink <input type="range" id="shr" min=".5" max="1" step=".02" value="${S.shrink}"></label>`+(n.dims===3?`<label class="chk"><input type="checkbox" id="rnd" ${S.round!==false?'checked':''}> Rounded</label>`:'')+(S.hidden.size?`<button class="chip" id="rall">Restore all tiles (${S.hidden.size})</button>`:'<span class="note">Click a tile to select it, right-click for options.</span>')+`<label class="chk"><input type="checkbox" id="tE" ${S.tEdges?'checked':''}> Edges</label><label class="chk"><input type="checkbox" id="tV" ${S.tVerts?'checked':''}> Vertices</label>`;
+    el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.show[b.dataset.t]=S.show[b.dataset.t]===false;draw();sub()});$('#shr').oninput=e=>{S.shrink=+e.target.value;draw()};const rb=$('#rnd');if(rb)rb.onchange=e=>{S.round=e.target.checked;draw()};$('#tE').onchange=e=>{S.tEdges=e.target.checked;draw()};const ra=$('#rall');if(ra)ra.onclick=()=>{S.hidden.clear();draw();sub()};$('#tV').onchange=e=>{S.tVerts=e.target.checked;draw()}}
+  else if(S.mode==='shell'){el.innerHTML=`<span class="note">Start vertex</span><span class="seg">${n.vinfo.map((x,o)=>`<button data-o="${o}" aria-pressed="${o===S.orb}"><i class="dot" style="background:${VC[o]}"></i> ${x.cn}-c</button>`).join('')}</span>
+    <label class="chk">Shells <input type="range" id="dep" min="0" max="${maxDepth(n)}" value="${S.depth}"> <b id="depv">${S.depth}</b></label><span class="seg"><button class="chip" id="sh0" title="Back to start">⏮</button><button class="chip" id="shm" title="One shell back">◀</button><button class="chip" id="play" title="Grow automatically">${S.timer?'⏸ Pause':'▶ Grow'}</button><button class="chip" id="shp" title="One shell forward">▶|</button></span>`;
+    el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{S.orb=+b.dataset.o;draw();sub();info(n)});$('#dep').oninput=e=>{S.depth=+e.target.value;$('#depv').textContent=S.depth;draw();info(n)};
+    const setD=d=>{S.depth=Math.max(0,Math.min(maxDepth(n),d));draw();info(n);const r=$('#dep');if(r){r.value=S.depth;$('#depv').textContent=S.depth}};
+    const stop=()=>{clearInterval(S.timer);S.timer=null;const p=$('#play');if(p)p.textContent='▶ Grow'};
+    $('#play').onclick=()=>{if(S.timer){stop();return}if(S.depth>=maxDepth(n))setD(0);$('#play').textContent='⏸ Pause';S.timer=setInterval(()=>{if(S.depth>=maxDepth(n)){stop();return}setD(S.depth+1)},900)};
+    $('#sh0').onclick=()=>{stop();setD(0)};$('#shm').onclick=()=>{stop();setD(S.depth-1)};$('#shp').onclick=()=>{stop();setD(S.depth+1)}}
+  else if(S.mode==='tile')el.innerHTML='<span class="note">No natural tiling available for this net.</span>';
+  else if(S.mode==='aug')el.innerHTML=n.A?`<span class="note">Ideal embedding of the augmented net <b class="rs">${n.A.sym}</b> (${n.A.src==='cif'?'ToposPro/Systre CIF, F. Hoffmann':n.A.src==='relaxed'?'computed here: symmetry-constrained, all edges 1, non-bonded distances ≥ 1, cell volume maximised – not in RCSR':'RCSR'}): every vertex replaced by its coordination figure, all edges of length 1.</span>`:'<span class="note">Each vertex replaced by its coordination figure, computed from the net embedding (no augmented net in RCSR).</span>';
+  else el.innerHTML=S.focus?`<span class="note">Focus on vertex ${D[S.net].vorb[S.focus.i]+1} (${D[S.net].vinfo[D[S.net].vorb[S.focus.i]].cn}-c): its coordination figure is shaded. Click empty space or press Esc to leave focus.</span><label class="chk"><input type="checkbox" id="iso" ${S.isolate?'checked':''}> Isolate polyhedron</label><button class="chip" id="unf">Clear focus</button>`:'<span class="note">Colours mark symmetry-distinct vertices. Click a vertex to focus on its coordination environment.</span>';
+  const uf=$('#unf');if(uf)uf.onclick=()=>setFocus(null);const ib=$('#iso');if(ib)ib.onchange=e=>{S.isolate=e.target.checked;if(!S.isolate)V1.framed=false;draw()}}
+function maxDepth(n){let d=0,c=1;const cs=n.vinfo[S.orb]?.cs||n.vinfo[0].cs;while(d<cs.length&&c+cs[d]<2500){c+=cs[d];d++}return Math.max(d,2)}
+function draw(){const n=D[S.net];if(S.mode!=='tile')S.sel=null;$('#tag1').innerHTML=`<b>${n.name}</b>${{net:'net',aug:n.A?n.A.sym+' (augmented net)':'augmented net',tile:n.dims===2?'tiling':'natural tiling',shell:'coordination shells'}[S.mode]}`;
+  if(S.mode==='shell'){S.depth=Math.min(S.depth,maxDepth(n));drawShells(V1,n,S.orb,S.depth)}else if(S.mode==='tile'&&n.tiles){drawTiles(V1,n,n.dims===2?S.k:Math.min(S.k,2),$('#box').checked,S.show,S.shrink);S.reHL&&S.reHL()}
+  else if(S.mode==='aug'&&n.A)drawAugA(V1,n,S.k,$('#box').checked,false);else drawNet(V1,n,S.k,$('#box').checked,{aug:S.mode==='aug'})}
+function select(name){if(!D[name])name='tbo';S.net=name;document.querySelectorAll('.vax [data-ax="0"], .vax [data-ax="1"]').forEach(b=>b.hidden=D[name].dims===2);S.sel=null;S.focus=null;S.hidden&&S.hidden.clear();S.show={};S.orb=0;S.depth=1;S.k=defK(D[name],S.mode);V1.framed=false;clearInterval(S.timer);S.timer=null;
+  $$('#modes button').forEach(b=>b.disabled=b.dataset.m==='tile'&&!D[name].tiles);if(S.mode==='tile'&&!D[name].tiles)setMode('net');
+  cellsUI();renderList();sub();draw();info(D[name]);if($('#explore').classList.contains('on')&&location.hash.slice(1)!==name)history.replaceState(null,'','#'+name)}
+function cellsUI(){const n=D[S.net],opts=n.dims===2?[2,4,6]:[1,2,3];if(!opts.includes(S.k))S.k=opts[1];$('#cells').innerHTML=opts.map(k=>`<button data-k="${k}" aria-pressed="${k===S.k}">${n.dims===2?k+' × '+k:k+' × '+k+' × '+k}</button>`).join('');
+  $$('#cells button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;S.focus=null;S.hidden.clear();V1.framed=false;cellsUI();draw()})}
+function setFocus(f){S.focus=f;if(!f&&S.isolate){S.isolate=false;V1.framed=false}sub();draw()}
+function optsUI(){const m=S.mode,on={box:m!=='shell',ghost:m==='net'||m==='aug',join:m==='net'||m==='aug',intra:m==='shell'};for(const id in on){const e=$('#'+id);if(e){e.disabled=!on[id];e.closest('label').title=on[id]?(e.closest('label').dataset.t??=e.closest('label').title):'Not used in this view'}}}
+function setMode(m){S.mode=m;optsUI();S.focus=null;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));V1.framed=false;clearInterval(S.timer);S.timer=null;sub();draw();info(D[S.net])}
+
+// ---------- compare ----------
+const C={mode:'net'};
+function drawC(v,name,tag){const n=D[name];if(v.fname!==name){v.focus=null;v.fname=name;v.framed=false}$(tag).innerHTML=`<b>${name}</b>${caret(ttl(n))}`;if(!v.focus)v.framed=false;const k=defCells(n);
+  if(C.mode==='tile'&&n.tiles)drawTiles(v,n,n.dims===2?k:Math.min(k,2),true,{},.9);else if(C.mode==='aug'&&n.A)drawAugA(v,n,k,true,false);else drawNet(v,n,k,true,{aug:C.mode==='aug'})}
+function cmp(){const a=D[$('#selA').value],b=D[$('#selB').value];drawC(VA,a.name,'#tagA');drawC(VB,b.name,'#tagB');
+  const match=(x,y)=>{const r=[];x.vinfo.forEach((v,i)=>{const j=y.vinfo.findIndex((w,jj)=>w.cn===v.cn&&!r.includes(jj));r.push(j)});return r};
+  const mab=match(a,b),mba=match(b,a);
+  const csx=(n,o,mt)=>n.vinfo.map((v,i)=>{const w=o.vinfo[mt[i]];let f=-1;if(w)f=v.cs.findIndex((x,k)=>x!==w.cs[k]);
+    return`<div class="cs"><i class="dot" style="background:${VC[i]};margin:4px 6px 0 0"></i>${v.cs.map((x,k)=>`<span class="${k===f?'diff':''}">${x}</span>`).join('')}</div>`}).join('');
+  const row=(l,f)=>`<tr><th>${l}</th><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  $('#ctab').innerHTML=`<tr><th></th><th class="mono">${a.name}</th><th class="mono">${b.name}</th></tr>`+
+   row('Connectivity',n=>conn(n))+row('Space / plane group',n=>sg(n.dims===2?(n.rcsr?.lg||n.group):n.group))+row('Transitivity',n=>`<i>${trSym(n)}</i>&ensp;<span class="mono">${trVal(n)}</span>`)+row('Vertex symbols',n=>n.rcsr?n.rcsr.vs.map(v=>v==='unk'?'–':vsym(v)).join('<br>'):'–')+
+   row('Point symbols',n=>n.vinfo.map(v=>ps(v.ps)).join(' '))+row('Coordination sequences',n=>csx(n,n===a?b:a,n===a?mab:mba))+row('td<sub>10</sub>',n=>n.td10)+
+   row('Tiles',n=>n.tiles?[...new Map(n.tiles.map(t=>[t.orb,t.sig]))].map(([,s])=>fs(s)).join(' '):'–')}
+function syncCams(){let busy=false;const link=(x,y)=>x.ctl.addEventListener('change',()=>{if(busy||!$('#sync').checked)return;busy=true;
+  const d=x.cam.position.clone().sub(x.ctl.target).normalize(),dist=y.cam.position.distanceTo(y.ctl.target);y.cam.position.copy(d.multiplyScalar(dist)).add(y.ctl.target);y.ctl.update();busy=false});link(VA,VB);link(VB,VA)}
+
+// ---------- quiz ----------
+const Q={score:0,n:0,pool:'mof',cur:null,done:false,aug:false};
+function qnew(){const pool=(Q.pool==='mof'?MOFPOOL:Q.pool==='uni'?NAMES.filter(x=>D[x]&&D[x].dims===3&&D[x].vinfo.length===1):Q.pool==='2d'?NAMES.filter(x=>D[x]&&D[x].dims===2):NAMES).filter(x=>D[x]);let cur;do cur=pool[Math.random()*pool.length|0];while(cur===Q.cur&&pool.length>1);Q.cur=cur;Q.done=false;Q.aug=false;
+  const sim=pool.filter(x=>x!==cur).sort(()=>Math.random()-.5).sort((x,y)=>(conn(D[y])===conn(D[cur]))-(conn(D[x])===conn(D[cur])));
+  const opts=[cur,...sim.slice(0,3)].sort(()=>Math.random()-.5);
+  $('#opts').innerHTML=opts.map(x=>`<button data-x="${x}"><b>${x}</b><span class="note">${META[x]?.t&&META[x].t!==x?META[x].t:''}</span></button>`).join('');
+  $$('#opts button').forEach(b=>b.onclick=()=>qans(b));$('#hints').textContent='';$('#qres').textContent='';$('#qopen').hidden=true;qdraw()}
+function qdraw(){const n=D[Q.cur];VQ.framed=false;Q.aug&&n.A?drawAugA(VQ,n,defCells(n),false,true):drawNet(VQ,n,defCells(n),false,{aug:Q.aug,mono:true});VQ.ctl.autoRotate=true}
+function qans(b){if(Q.done)return;Q.done=true;Q.n++;const ok=b.dataset.x===Q.cur;if(ok)Q.score++;$$('#opts button').forEach(x=>x.classList.toggle('ok',x.dataset.x===Q.cur));if(!ok)b.classList.add('no');
+  $('#score').textContent=`${Q.score}/${Q.n}`;const m=META[Q.cur]||{};$('#qres').innerHTML=`${ok?'Correct.':'Not quite.'} This is <b class="mono">${Q.cur}</b>${m.t&&m.t!==Q.cur?' ('+m.t+')':''}. ${m.m?.[0]?'Seen in '+m.m[0][0]+'.':''}`;$('#qopen').hidden=false}
+
+// ---------- tabs ----------
+function go(t){$$('.view').forEach(v=>v.classList.toggle('on',v.id===t));$$('.tabs button[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  if(t==='compare'){cmp();history.replaceState(null,'','#compare')}else if(t==='quiz'){if(!Q.cur)qnew();history.replaceState(null,'','#quiz')}else history.replaceState(null,'','#'+S.net)}
+function route(){const h=location.hash.slice(1);if(h==='compare'||h==='quiz')go(h);else{go('explore');if(h&&D[h]&&h!==S.net)select(h)}}
+
+// ---------- boot ----------
+try{const r=await fetch('nets.json');D=await r.json()}catch(e){$('#load').textContent='Could not load net data.';throw e}
+for(const n of Object.values(D)){if(n.cso){n.M.cso=n.cso;if(n.A)n.A.M.cso=n.cso}}
+{const t=Object.keys(D).length,d2=Object.values(D).filter(n=>n.dims===2).length;$('#ncount').textContent=` – featuring a selection of ${t} nets`}
+$('#load').remove();Object.values(D).forEach(prep);buildGroups();
+V1=new Viewer($('#vp1'));S.hidden=new Set();
+{const cv=V1.r.domElement,menu=document.createElement('div');menu.id='ctx';menu.hidden=true;$('#vp1').append(menu);let d2=null;
+ let hl=null;const unhl=()=>{if(hl){V1.root.remove(hl);hl.geometry?.dispose();hl.material?.dispose();hl=null}};
+ const close=()=>{menu.hidden=true};
+ const hilite=tk=>{unhl();const n=D[S.net],[ti,Ts]=tk.split('|'),T=Ts.split(',').map(Number),tile=n.tiles[+ti];
+   const F=tile.faces.map(f=>f.map(([i,a,b,c])=>cart(n.M,add(add(n.V[i],[a,b,c]),T))));const u=new Map();F.flat().forEach(p=>u.set(p.toArray().map(x=>x.toFixed(3)).join(),p));
+   const cen=[...u.values()].reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/u.size),sh=p=>p.clone().sub(cen).multiplyScalar(S.shrink*1.015).add(cen);
+   const pos=[];let g=new THREE.BufferGeometry();
+   if(n.dims===3&&S.round!==false){const{V,tris}=roundTile(F.map(f=>f.map(sh)));V.forEach(p=>p.sub(cen).multiplyScalar(1.01).add(cen));g.setAttribute('position',new THREE.Float32BufferAttribute(V.flatMap(p=>[p.x,p.y,p.z]),3));g.setIndex(tris.flat())}
+   else{for(const f of F){const q=f.map(sh),fc=q.reduce((a,p)=>a.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/q.length);q.forEach((p,k)=>{const r=q[(k+1)%q.length];pos.push(fc.x,fc.y,fc.z,p.x,p.y,p.z,r.x,r.y,r.z)})}g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))}
+   g.computeVertexNormals();hl=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#d6005c',emissive:'#d6005c',emissiveIntensity:n.dims===2?.1:.3,roughness:.4,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));if(n.dims===2){const ol=new THREE.LineSegments(new THREE.EdgesGeometry(g,20),new THREE.LineBasicMaterial({color:dark()?'#ffffff':'#1d2433'}));ol.position.z=.01;hl.add(ol)}V1.root.add(hl)};
+ let lp=null;const cancelLP=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+ let d0=null;cv.addEventListener('pointerdown',e=>{close();if(e.button===2)d2=[e.clientX,e.clientY];if(e.button===0&&e.pointerType!=='touch')d0=[e.clientX,e.clientY];
+   if(e.pointerType==='touch'&&S.mode==='tile'){cancelLP();lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const p=lp;lp=null;if(p)openMenu(p.x,p.y)},550)}}});
+ cv.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)cancelLP()});
+ cv.addEventListener('pointercancel',cancelLP);
+ cv.addEventListener('pointerup',e=>{if(e.button===0&&d0&&S.mode==='tile'){const mv=Math.hypot(e.clientX-d0[0],e.clientY-d0[1])>5;d0=null;if(!mv){const tk=pickTile(e.clientX,e.clientY);S.sel=tk;tk?hilite(tk):unhl();return}}cancelLP();if(e.button!==2||S.mode!=='tile'||!d2)return;const moved=Math.hypot(e.clientX-d2[0],e.clientY-d2[1])>5;d2=null;if(!moved)openMenu(e.clientX,e.clientY)});
+ cv.addEventListener('contextmenu',e=>e.preventDefault());
+ const pickTile=(cx,cy)=>{const r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),V1.cam);
+   const objs=[];V1.root.traverse(o=>{if(o.userData.tk)objs.push(o)});const h=rc.intersectObjects(objs,false)[0];return h?h.object.userData.tk[h.faceIndex]:null};
+ S.reHL=()=>{hl=null;if(S.mode==='tile'&&S.sel&&!S.hidden.has(S.sel))hilite(S.sel);else S.sel=null};
+ const openMenu=(cx,cy)=>{const e={clientX:cx,clientY:cy};
+   const r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),V1.cam);
+   const objs=[];V1.root.traverse(o=>{if(o.userData.tk)objs.push(o)});const h=rc.intersectObjects(objs,false)[0],tk=(h?h.object.userData.tk[h.faceIndex]:null)||S.sel;if(tk){S.sel=tk}
+   const sig=tk?D[S.net].tiles[+tk.split('|')[0]].sig:'';if(tk)hilite(tk);
+   menu.innerHTML=(tk?`<button data-a="rm">Remove tile <span class="note">${tl(D[S.net],sig)}</span></button><button data-a="rmt">Remove all tiles of this type</button>`:'')+`<button data-a="all" ${S.hidden.size?'':'disabled'}>Restore all tiles${S.hidden.size?` <span class="note">(${S.hidden.size} hidden)</span>`:''}</button>`;
+   const vr=$('#vp1').getBoundingClientRect();menu.style.left=Math.min(e.clientX-vr.left,vr.width-230)+'px';menu.style.top=Math.min(e.clientY-vr.top,vr.height-120)+'px';menu.hidden=false;
+   menu.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a,n=D[S.net];
+     S.sel=null;if(a==='rm')S.hidden.add(tk);else if(a==='rmt'){const o=n.tiles[+tk.split('|')[0]].orb,k=Math.min(S.k,n.dims===2?S.k:2);
+       n.tiles.forEach((t,ti)=>{if(t.orb===o)for(const x of range(0,k-1))for(const y of range(0,k-1))for(const z of(n.dims===2?[0]:range(0,k-1)))S.hidden.add(ti+'|'+[x,y,z])})}
+     else S.hidden.clear();close();unhl();draw();sub()}};
+ addEventListener('keydown',e=>{if(e.key==='Escape'){close();S.sel=null;unhl()}});addEventListener('scroll',close,true)}V1.enablePick(p=>{if(S.mode!=='net')return;if(!p&&!S.focus)return;setFocus(p)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.focus)setFocus(null)});VA=new Viewer($('#vpA'));VB=new Viewer($('#vpB'));VQ=new Viewer($('#vpQ'));syncCams();
+[[VA,'#selA','#tagA'],[VB,'#selB','#tagB']].forEach(([v,sel,tag])=>v.enablePick(p=>{if(C.mode!=='net')return;if(!p&&!v.focus)return;v.focus=p;drawC(v,$(sel).value,tag)}));
+$('#filter').oninput=renderList;
+{const tip=$('#tip');let cur=null;
+ $('#netlist').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-tip]');if(!b||b===cur)return;cur=b;
+   const sp=b.querySelector('span');if(sp&&sp.offsetParent&&sp.scrollWidth<=sp.clientWidth){tip.classList.remove('on');return}
+   tip.innerHTML=b.dataset.tip;const r=b.getBoundingClientRect();tip.style.left=(r.right+10)+'px';tip.style.top=Math.max(8,r.top+r.height/2-tip.offsetHeight/2)+'px';tip.classList.add('on')});
+ $('#netlist').addEventListener('pointerleave',()=>{cur=null;tip.classList.remove('on')});
+ $('.list').addEventListener('scroll',()=>{cur=null;tip.classList.remove('on')});
+ const showH=b=>{tip.innerHTML=b.dataset.tip;tip.style.maxWidth='300px';const r=b.getBoundingClientRect();tip.classList.add('on');
+   let x=r.left-tip.offsetWidth-10;if(x<8)x=Math.min(r.right+10,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=Math.max(8,r.top+r.height/2-tip.offsetHeight/2)+'px'};
+ const hideH=()=>tip.classList.remove('on');
+ document.addEventListener('pointerover',e=>{const b=e.target.closest('.help, .cs[data-o] > span, .tchip');if(b)showH(b)});
+ document.addEventListener('pointerout',e=>{if(e.target.closest('.help, .cs[data-o] > span, .tchip'))hideH()});
+ document.addEventListener('focusin',e=>{const b=e.target.closest?.('.help');if(b)showH(b)});
+ document.addEventListener('focusout',e=>{if(e.target.closest?.('.help'))hideH()});
+ document.addEventListener('click',e=>{const b=e.target.closest('.help');if(b){e.preventDefault();tip.classList.contains('on')?hideH():showH(b)}});
+ $('#info').addEventListener('scroll',hideH)}
+{const ex=$('#explore'),rz=$('#rz'),setW=w=>{w=Math.max(110,Math.min(520,w));ex.style.setProperty('--lw',w+'px');try{localStorage.setItem('ntx-lw',w)}catch(e){}};
+ try{const w=+localStorage.getItem('ntx-lw');if(w)ex.style.setProperty('--lw',w+'px')}catch(e){}
+ rz.addEventListener('pointerdown',e=>{rz.setPointerCapture(e.pointerId);rz.classList.add('on');const x0=ex.getBoundingClientRect().left;
+   const mv=ev=>setW(ev.clientX-x0-12+16),up=()=>{rz.classList.remove('on');rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up)};
+   rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up)});
+ rz.addEventListener('dblclick',()=>{ex.style.removeProperty('--lw');try{localStorage.removeItem('ntx-lw')}catch(e){}});
+ rz.addEventListener('keydown',e=>{const w=$('.list').getBoundingClientRect().width;if(e.key==='ArrowLeft')setW(w-20);if(e.key==='ArrowRight')setW(w+20)})
+ const r2=$('#rz2'),setI=w=>{w=Math.max(260,Math.min(720,w));ex.style.setProperty('--iw',w+'px');try{localStorage.setItem('ntx-iw',w)}catch(e){}};
+ try{const w=+localStorage.getItem('ntx-iw');if(w)ex.style.setProperty('--iw',w+'px')}catch(e){}
+ r2.addEventListener('pointerdown',e=>{r2.setPointerCapture(e.pointerId);r2.classList.add('on');const x1=ex.getBoundingClientRect().right;
+   const mv=ev=>setI(x1-ev.clientX-3),up=()=>{r2.classList.remove('on');r2.removeEventListener('pointermove',mv);r2.removeEventListener('pointerup',up)};
+   r2.addEventListener('pointermove',mv);r2.addEventListener('pointerup',up)});
+ r2.addEventListener('dblclick',()=>{ex.style.removeProperty('--iw');try{localStorage.removeItem('ntx-iw')}catch(e){}});
+ r2.addEventListener('keydown',e=>{const w=$('#info').getBoundingClientRect().width;if(e.key==='ArrowLeft')setI(w+20);if(e.key==='ArrowRight')setI(w-20)})}$('#netlist').onclick=e=>{const b=e.target.closest('[data-n]');if(b)select(b.dataset.n)};
+$$('#modes button').forEach(b=>b.onclick=()=>!b.disabled&&setMode(b.dataset.m));
+$('#intra').onchange=()=>{if(S.mode==='shell')draw()};document.addEventListener('click',e=>{const c=e.target.closest('.tchip');if(!c)return;const n=D[S.net];if(!n.tiles)return;document.querySelector('#tip')?.classList.remove('on');const o=+c.dataset.to,k=n.dims===2?S.k:Math.min(S.k,2),cp=V1.cam.position;let best=null;
+ n.tiles.forEach((t,ti)=>{if(t.orb!==o)return;const pts=t.faces.flat();for(const tx of range(0,k-1))for(const ty of range(0,k-1))for(const tz of(n.dims===2?[0]:range(0,k-1))){const T=[tx,ty,tz],cen=pts.reduce((a,[i,x,y,z])=>a.add(cart(n.M,add(add(n.V[i],[x,y,z]),T))),new THREE.Vector3()).multiplyScalar(1/pts.length),d=cen.distanceTo(cp);if(!best||d<best[0])best=[d,ti+'|'+T]}});
+ if(!best)return;S.show[o]=true;S.hidden&&S.hidden.delete(best[1]);S.sel=best[1];if(S.mode!=='tile')setMode('tile');else{sub();draw();info(n)}});optsUI();
+document.addEventListener('click',e=>{const sp=e.target.closest('.cs[data-o] > span');if(!sp)return;document.querySelector('#tip')?.classList.remove('on');const box=sp.parentElement,o=+box.dataset.o,k=[...box.querySelectorAll(':scope > span')].indexOf(sp);if(k<0)return;clearInterval(S.timer);S.timer=null;S.orb=o;S.depth=Math.max(1,Math.min(k+1,maxDepth(D[S.net])));if(S.mode!=='shell')setMode('shell');else{sub();draw();info(D[S.net])}});
+$('#box').onchange=draw;
+{const b=$('#optb'),p=$('#optp');b.onclick=e=>{e.stopPropagation();p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden)};p.onclick=e=>e.stopPropagation();document.addEventListener('click',()=>{if(!p.hidden){p.hidden=true;b.setAttribute('aria-expanded',false)}})}
+{const setO=on=>{viewers.forEach(v=>v.setOrtho(on));$$('.orthoT').forEach(c=>c.checked=on);$('#orthoB').setAttribute('aria-pressed',on);try{localStorage.setItem('ntx-ortho',on?'1':'')}catch(e){}};
+ $$('.orthoT').forEach(c=>c.onchange=e=>setO(e.target.checked));$('#orthoB').onclick=()=>setO($('#orthoB').getAttribute('aria-pressed')!=='true');let o0=false;try{o0=localStorage.getItem('ntx-ortho')==='1'}catch(e){}if(o0)setO(true)}$('#ghost').onchange=e=>{S.ghost=e.target.checked;draw()};$('#join').onchange=e=>{S.join=e.target.checked;draw()};$('#spin').onclick=e=>{const on=!V1.ctl.autoRotate;V1.ctl.autoRotate=on;e.currentTarget.setAttribute('aria-pressed',on)};
+$$('.vax [data-ax]').forEach(b=>b.onclick=()=>V1.viewAlong(D[S.net],+b.dataset.ax));$('#reset').onclick=()=>{V1.home(D[S.net].dims)};
+$$('.tabs button[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+const opt=GRP.map(([g,ns])=>`<optgroup label="${g}">`+ns.filter(x=>D[x]).map(x=>`<option value="${x}">${x} · ${conn(D[x])}${ttl(D[x])?' · '+caret(ttl(D[x])):''}</option>`).join('')+'</optgroup>').join('');
+$('#selA').innerHTML=opt;$('#selB').innerHTML=opt;$('#selA').value='tbo';$('#selB').value='bor';$('#selA').onchange=$('#selB').onchange=cmp;
+$('#pairs').innerHTML=PAIRS.map(([a,b])=>`<button data-a="${a}" data-b="${b}" aria-pressed="false">${a} / ${b}</button>`).join('');
+$$('#pairs button').forEach(b=>b.onclick=()=>{$('#selA').value=b.dataset.a;$('#selB').value=b.dataset.b;cmp()});
+$$('#cmodes button').forEach(b=>b.onclick=()=>{C.mode=b.dataset.m;VA.focus=VB.focus=null;$$('#cmodes button').forEach(x=>x.setAttribute('aria-pressed',x===b));cmp()});
+$('#qnext').onclick=qnew;$('#qopen').onclick=()=>{select(Q.cur);go('explore')};
+$('#hCN').onclick=()=>{$('#hints').innerHTML=`Connectivity: ${conn(D[Q.cur])}, ${D[Q.cur].vinfo.length} vertex type(s).`};
+$('#hCS').onclick=()=>{$('#hints').innerHTML='Coordination sequence: '+D[Q.cur].vinfo.map(v=>v.cs.slice(0,6).join(', ')).join(' | ')+' …'};
+$('#hAug').onclick=()=>{Q.aug=!Q.aug;qdraw()};
+$$('#qpool button').forEach(b=>b.onclick=()=>{Q.pool=b.dataset.p;$$('#qpool button').forEach(x=>x.setAttribute('aria-pressed',x===b));qnew()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw());const mo=new MutationObserver(()=>draw());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-user-theme']});
+{const tb=$('#theme'),lab={'':'◐ Auto',light:'☀ Light',dark:'☾ Dark'},setT=t=>{if(t)document.documentElement.dataset.userTheme=t;else delete document.documentElement.dataset.userTheme;tb.textContent=lab[t];try{t?localStorage.setItem('ntx-theme',t):localStorage.removeItem('ntx-theme')}catch(e){}};
+ let t0='';try{t0=localStorage.getItem('ntx-theme')||''}catch(e){}setT(t0);tb.onclick=()=>{const c=document.documentElement.dataset.userTheme||'';setT(c===''?'light':c==='light'?'dark':'')}}
+const h0=location.hash.slice(1);select(D[h0]?h0:'tbo');if(h0==='compare'||h0==='quiz')go(h0);else go('explore');addEventListener('hashchange',route);
+}
+</script>
+</body>
+</html>

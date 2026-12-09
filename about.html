@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About – The RCSR Explorer</title>
+<meta name="description" content="About The RCSR Explorer, an interactive 3D companion to the Reticular Chemistry Structure Resource.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--bg:#f4f2ec;--ink:#1d2433;--muted:#6b7180;--line:#dcd8cd;--card:#fffdf8;--link:#2f5fb3}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--ink:#e6e8ec;--muted:#9aa1ad;--line:#2c313b;--card:#1b1f27;--link:#8fb3ff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:36px 22px 60px}
+h1{font:500 30px/1.2 "IBM Plex Serif",serif;margin:0 0 4px}
+h2{font:500 20px/1.3 "IBM Plex Serif",serif;margin:34px 0 8px}
+p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:22px}li{margin:3px 0}
+a{color:var(--link)}b.rs{font-weight:600}
+.muted{color:var(--muted);font-size:13px}.lead{font-size:16.5px}
+.refs li{margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<p class="muted"><a href="./">← The RCSR Explorer</a></p>
+
+<h1>About The RCSR Explorer</h1>
+<p class="lead">An interactive 3D companion to the <a href="https://rcsr.net">Reticular Chemistry Structure Resource (RCSR)</a>, made for teaching and for anyone working with framework materials such as metal–organic frameworks (MOFs).</p>
+
+<h2>What it does</h2>
+<p>The Explorer shows a curated selection of 238 nets (212 three-dimensional nets and 26 plane nets), chosen for their relevance to MOF chemistry. Each net can be rotated, zoomed and viewed in several ways:</p>
+<ul>
+<li><b>Net</b> – the ideal embedding of the net, with symmetry-distinct vertices in different colours;</li>
+<li><b>Augmented</b> – each vertex replaced by its coordination figure, the shape that a building unit takes in a framework;</li>
+<li><b>Tiling</b> – the natural tiling, with tiles or whole kinds of tiles that can be hidden and shown;</li>
+<li><b>Shells</b> – the coordination shells around a vertex, shell by shell or animated, linked to the coordination sequence.</li>
+</ul>
+<p>Alongside the 3D view, every net comes with its key data (symmetry, transitivity, coordination sequences, point symbols, td<sub>10</sub>, dual net), example materials with references, and a link to its entry in the RCSR. A <b>Compare</b> view puts two nets side by side, and a <b>Quiz</b> invites you to recognise nets.</p>
+
+<h2>Where the data come from</h2>
+<ul>
+<li>Net embeddings (edge length 1, maximum symmetry) and symbols are taken from the RCSR, as distributed with PORMAKE.</li>
+<li>Natural tilings come from the RCSR tiling data in Systre/Gavrog by Olaf Delgado-Friedrichs.</li>
+<li>Augmented nets are taken from the RCSR where available; for the other nets, the augmented embeddings were computed for this app with equal edges and maximum symmetry, and checked against RCSR data where both exist.</li>
+<li>Coordination sequences, point symbols, td<sub>10</sub> and transitivities were recomputed for this app.</li>
+<li>Example MOFs, with their references and CSD refcodes, were collected largely from the list of <a href="https://crystalsymmetry.wordpress.com/nets/mof-nets/">MOF nets</a> on the blog <i>Crystal Symmetry</i>.</li>
+<li>Plane nets numbered as in O'Keeffe &amp; Hyde (1980) carry that number.</li>
+</ul>
+<p>Only symbols that appear in the RCSR are used. The RCSR itself remains the authoritative source: if anything here differs from it, please trust the RCSR – and let me know.</p>
+
+<h2>Key references</h2>
+<ul class="refs">
+<li>M. O'Keeffe, M. A. Peskov, S. J. Ramsden, O. M. Yaghi: The Reticular Chemistry Structure Resource (RCSR) database of, and symbols for, crystal nets. <i>Acc. Chem. Res.</i> <b>2008</b>, 41, 1782–1789. <a href="https://doi.org/10.1021/ar800124u">doi:10.1021/ar800124u</a></li>
+<li>O. Delgado-Friedrichs, M. O'Keeffe: Identification of and symmetry computation for crystal nets. <i>Acta Cryst.</i> <b>2003</b>, A59, 351–360. <a href="https://doi.org/10.1107/S0108767303012017">doi:10.1107/S0108767303012017</a></li>
+<li>S. Lee et al.: Computational screening of trillions of metal–organic frameworks for high-performance methane storage. <i>ACS Appl. Mater. Interfaces</i> <b>2021</b>, 13, 23647–23654. <a href="https://doi.org/10.1021/acsami.1c02471">doi:10.1021/acsami.1c02471</a> – introduces PORMAKE</li>
+<li>M. O'Keeffe, B. G. Hyde: Plane nets in crystal chemistry. <i>Phil. Trans. R. Soc. Lond. A</i> <b>1980</b>, 295, 553–618. <a href="https://doi.org/10.1098/rsta.1980.0150">doi:10.1098/rsta.1980.0150</a></li>
+</ul>
+
+<h2>Who made it</h2>
+<p>Developed by Frank Hoffmann (University of Hamburg), together with Claude (Anthropic). The Explorer is an independent teaching resource and not an official product of the RCSR. Corrections and suggestions are very welcome: <a href="mailto:Frank.Hoffmann@uni-hamburg.de">Frank.Hoffmann@uni-hamburg.de</a>.</p>
+
+<h2>Technical notes</h2>
+<p>The app is a single HTML page with a data file. It uses <a href="https://threejs.org/">three.js</a> (MIT licence) and the IBM Plex fonts (SIL Open Font License), both served from this website. There are no cookies and no tracking – see <a href="legal.html">Legal notice &amp; privacy</a>.</p>
+</main>
+</body>
+</html>
