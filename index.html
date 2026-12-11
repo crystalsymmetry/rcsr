@@ -601,7 +601,7 @@ function sg(g){g=g.replace(/:.*/,'').replace(/\((\d)\)/g,'$1');let o='',i=0;
   while(i<g.length){const c=g[i];
     if(/[A-Za-z]/.test(c)){o+=`<i>${c}</i>`;i++}
     else if(c==='-'&&/\d/.test(g[i+1]||'')){o+=`<span class="ob">${g[i+1]}</span>`;i+=2}
-    else if(i===1&&/\d/.test(c)&&/\d/.test(g[i+1]||'')){o+=`${c}<sub>${g[i+1]}</sub>`;i+=2}
+    else if(i===1&&/[A-Z]/.test(g[0])&&/\d/.test(c)&&/\d/.test(g[i+1]||'')){o+=`${c}<sub>${g[i+1]}</sub>`;i+=2}
     else{o+=c;i++}}
   return `<span class="sg">${o}</span>`}
 function sub(){const n=D[S.net],el=$('#sub');
