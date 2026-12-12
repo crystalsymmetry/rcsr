@@ -696,9 +696,9 @@ function select(name){if(!D[name])name='tbo';S.net=name;S.rh=null;document.query
   $$('#modes button').forEach(b=>b.disabled=b.dataset.m==='tile'&&!D[name].tiles);if(S.mode==='tile'&&!D[name].tiles)setMode('net');
   cellsUI();renderList();sub();draw();info(D[name]);if($('#explore').classList.contains('on')&&location.hash.slice(1)!==name)history.replaceState(null,'','#'+name)}
 function cellsUI(){const n=D[S.net],opts=n.dims===2?[2,4,6]:[1,2,3];if(!opts.includes(S.k))S.k=opts[1];$('#cells').innerHTML=opts.map(k=>`<button data-k="${k}" aria-pressed="${k===S.k}">${n.dims===2?k+' × '+k:k+' × '+k+' × '+k}</button>`).join('');
-  $$('#cells button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;S.focus=null;S.hidden.clear();V1.framed=false;cellsUI();draw()})}
+  $$('#cells button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;S.focus=null;S.hidden.clear();V1.framed=false;cellsUI();draw()});optsUI()}
 function setFocus(f){S.focus=f;if(f)S.rh=null;if(!f&&S.isolate){S.isolate=false;V1.framed=false}sub();draw()}
-function optsUI(){const m=S.mode,on={box:m!=='shell',ghost:m==='net'||m==='aug',join:m==='net'||m==='aug',intra:m==='shell'};for(const id in on){const e=$('#'+id);if(e){e.disabled=!on[id];e.closest('label').title=on[id]?(e.closest('label').dataset.t??=e.closest('label').title):'Not used in this view'}}}
+function optsUI(){$$('#cells button').forEach(b=>{b.disabled=S.mode==='shell';b.title=S.mode==='shell'?'Not used in this view – shells grow around one vertex':''});const m=S.mode,on={box:m!=='shell',ghost:m==='net'||m==='aug',join:m==='net'||m==='aug',intra:m==='shell'};for(const id in on){const e=$('#'+id);if(e){e.disabled=!on[id];e.closest('label').title=on[id]?(e.closest('label').dataset.t??=e.closest('label').title):'Not used in this view'}}}
 function setMode(m){S.mode=m;if(m!=='net')S.rh=null;optsUI();S.focus=null;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));V1.framed=false;clearInterval(S.timer);S.timer=null;sub();draw();info(D[S.net])}
 
 // ---------- compare ----------
