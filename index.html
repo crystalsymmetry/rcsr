@@ -124,6 +124,7 @@ footer p{margin:0 0 6px}
 :root[data-theme=dark] #tip{background:#fffdf8;color:#1d2433}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .kn{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.rt{cursor:pointer;border-radius:3px;padding:0 1px;text-decoration:underline dotted;text-underline-offset:3px}.rt:hover{background:var(--line)}.rt.on{background:#d6005c;color:#fff;text-decoration:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -406,6 +407,18 @@ function buildGroups(){const g2=GROUPS.filter(([g])=>g.startsWith('2D')),buckets
 const fs=s=>'<span>['+s.slice(1,-1).replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')+']</span>';
 const ps=s=>'{'+s.replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')+'}';
 const vsym=s=>s.replace(/(\d+)\((\d+)\)/g,'$1<sub>$2</sub>').replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>');
+const rtOn=(o,k,t)=>S.rh&&S.rh.o===o&&S.rh.kind===k&&S.rh.term===t?' on':'';
+const psC=(s,o)=>'{'+s.split('.').map(t=>{const m=/^(\d+)(?:\^(\d+))?$/.exec(t);if(!m||+m[1]===0)return t.replace(/(\d+)\^(\d+)/,'$1<sup>$2</sup>');return `<span class="rt${rtOn(o,'cyc',t)}" data-o="${o}" data-kind="cyc" data-term="${t}" data-tip="<strong>${m[1]}-cycles</strong>: shortest cycles of ${m[1]} edges through ${m[2]||1} of the angles at vertex ${o+1}.<br>Click to highlight them in the net.">${m[1]}${m[2]?`<sup>${m[2]}</sup>`:''}</span>`}).join('.')+'}';
+const vsC=(v,o,dims)=>v.split('.').map(t=>{if(t==='*')return t;const m=/^(\d+)(?:\((\d+)\)|\^(\d+))?$/.exec(t);if(!m)return vsym(t);
+  const tip=dims===2?`<strong>${m[1]}-gon</strong> at vertex ${o+1}.<br>Click to highlight in the net.`:`<strong>${m[1]}${m[2]?'<sub>'+m[2]+'</sub>':''}</strong>: ${m[2]||1} shortest ring${(m[2]||1)>1?'s':''} of ${m[1]} edges through one angle at vertex ${o+1}.<br>Click to highlight in the net.`;
+  return `<span class="rt${rtOn(o,'ring',t)}" data-o="${o}" data-kind="ring" data-term="${t}" data-tip="${tip}">${vsym(t)}</span>`}).join('.');
+function ringSel(n,o,kind,term){const key=n.name+'|'+o;RC_[key]??=RINGS.make(n,o);const r=RC_[key];const m=/^(\d+)(?:\((\d+)\)|\^(\d+))?$/.exec(term),size=+m[1],cnt=m[2]?+m[2]:1;
+  const paths=[];let na=0;
+  for(const a of r.angles){if(kind==='cyc'){const c=r.cycles(a);if(c&&c.size===size){na++;paths.push(...c.paths)}}
+    else{const g=r.rings(a,size,24);if(g&&g.size===size&&(n.dims===2||Math.min(g.paths.length,24)===Math.min(cnt,24))){na++;paths.push(...g.paths)}}}
+  return{o,kind,term,size,cnt,na,sel:-1,paths:paths.map(p=>p.map(r.pos))}}
+const RC_={};
+
 const CHEM={ThSi2:'ThSi₂',CdSO4:'CdSO₄',MgCu2:'MgCu₂',Pt3O4:'Pt₃O₄',SrAl2:'SrAl₂',C3N4:'C₃N₄',Cu3Au:'Cu₃Au',SrSi2:'SrSi₂','K3,4 net':'K<sub>3,4</sub> net'};
 const SUB='₀₁₂₃₄₅₆₇₈₉',chemF=x=>CHEM[x]||(/^(?:[A-Za-z][a-z]?\d*){2,}$/.test(x)&&/\d/.test(x)&&/[A-Z]/.test(x)?x.replace(/^re/,'Re').replace(/\d/g,d=>SUB[d]):x);
 const chemN=s=>/^[A-Z]{2,}-[A-Z]+\d+$/.test(s)?s:s.replace(/(?<=[A-Z][a-z]?|[)\]}µμ])\d+(?:\.\d+)?/g,'<sub>$&</sub>');
@@ -499,10 +512,57 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
  tick(){this.ctl.update();this.r.render(this.scene,this.cam)}}
 (function loop(){viewers.forEach(v=>v.el.offsetParent&&v.tick());requestAnimationFrame(loop)})();
 
+// Shortest cycles and rings through the angles at a vertex of a periodic net.
+const RINGS=(()=>{
+const A3=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const K=x=>x.i+','+x.t;
+function prepAdj(n){if(n.adj)return;n.adj=n.V.map(()=>[]);for(const[i,j,a,b,c]of n.E){n.adj[i].push([j,[a,b,c]]);n.adj[j].push([i,[-a,-b,-c]])}}
+// node store: integer ids for speed
+function Graph(n){prepAdj(n);const id=new Map(),nodes=[],adj=[];
+  const get=x=>{const k=K(x);let i=id.get(k);if(i===undefined){i=nodes.length;id.set(k,i);nodes.push(x);adj.push(null)}return i};
+  const nb=i=>{let a=adj[i];if(!a){const x=nodes[i];a=adj[i]=n.adj[x.i].map(([j,s])=>get({i:j,t:A3(x.t,s)}))}return a};
+  const bfs=(src,R,block=-1)=>{const d=new Map([[src,0]]);let fr=[src];for(let r=1;r<=R&&fr.length;r++){const nx=[];for(const x of fr)for(const y of nb(x)){if(y===block||d.has(y))continue;d.set(y,r);nx.push(y)}fr=nx}return d};
+  const dc=new Map(),D=(x,R)=>{let m=dc.get(x);if(!m||m.R<R){m=bfs(x,R);m.R=R;dc.set(x,m)}return m};
+  return{get,nb,bfs,D,nodes}}
+function make(n,o){const G=Graph(n),i0=n.vorb.indexOf(o),v=G.get({i:i0,t:[0,0,0]}),N=G.nb(v);
+  const dA=new Map();const fromA=(a,R)=>{let m=dA.get(a);if(!m||m.R<R){m=G.bfs(a,R,v);m.R=R;dA.set(a,m)}return m};
+  const angles=[];for(let p=0;p<N.length;p++)for(let q=p+1;q<N.length;q++)if(N[p]!==N[q])angles.push({p,q});
+  // shortest cycle through angle
+  function cycles(an,cap=24,R=16){if(an.cyc!==undefined)return an.cyc;const a=N[an.p],b=N[an.q];let m=fromA(a,6),L=m.get(b);
+    if(L===undefined){m=fromA(a,R);L=m.get(b)}if(L===undefined)return an.cyc=null;
+    const paths=[];const back=(x,acc)=>{if(paths.length>=cap)return;const d=m.get(x);if(d===0){paths.push([v,x,...acc]);return}
+      for(const y of G.nb(x))if(y!==v&&m.get(y)===d-1)back(y,[x,...acc])};
+    back(b,[]);return an.cyc={size:L+2,paths}}
+  // shortest rings (shortcut-free cycles) through angle, up to size kmax
+  function rings(an,kmax,cap=24){if(an.ringK>=kmax||an.ring)return an.ring||null;const c=cycles(an);if(!c)return null;
+    const a=N[an.p],b=N[an.q],dv=G.D(v,Math.ceil(kmax/2));
+    for(let k=Math.max(c.size,(an.ringK||0)+1);k<=kmax;k++){const found=[],path=[v,a],seen=new Set([v,a]);let steps=0;
+      const dfs=()=>{if(found.length>=cap||++steps>2e5)return;const p=path.length,x=path[p-1],need=Math.min(p,k-p);
+        for(const y of G.nb(x)){if(seen.has(y)||dv.get(y)!==need)continue;
+          if(p===k-1){if(y===b)found.push([...path,y]);continue}
+          seen.add(y);path.push(y);dfs();path.pop();seen.delete(y)}};
+      dfs();
+      const ok=found.filter(cy=>{const m=cy.length,h=Math.floor(m/2);for(let i=1;i<m;i++){const Di=G.D(cy[i],h);for(let j=i+2;j<m;j++){const cd=Math.min(j-i,m-j+i);if(cd<2)continue;const g=Di.get(cy[j]);if(g!==undefined&&g<cd)return false}}return true});
+      an.ringK=k;if(ok.length)return an.ring={size:k,paths:ok}}
+    return null}
+  const pos=id=>G.nodes[id];
+  return{v,N,angles,cycles,rings,pos}}
+const parseVS=s=>s.split('.').map(t=>{if(t==='*'||t==='∞')return null;const m=/^(\d+)(?:\((\d+)\))?$/.exec(t);return m?{size:+m[1],count:m[2]?+m[2]:1}:null});
+const parsePS=s=>s.split('.').map(t=>{const m=/^(\d+)(?:\^(\d+))?$/.exec(t);return m?{size:+m[1],count:m[2]?+m[2]:1}:null});
+return{make,parseVS,parsePS}})();
+
 // ---------- renderers ----------
 function drawNet(v,n,k,box,{aug=false,hideCell=false,mono=false}={}){v.clear();v.look(aug?'aug':'std');const{pts,ed,per,gh,ge}=block(n,k),P=pts.map(p=>cart(n.M,p.f)),G=gh.map(p=>cart(n.M,p.f));
   const mxc=Math.max(...n.vinfo.map(x=>x.cn)),sr=mxc>=12?.075:mxc>=8?.09:.11,er=mxc>=12?.012:mxc>=8?.018:.028;
   const fo=v===V1?S.focus:v.focus,F=!aug&&fo,ISO=v===V1&&S.isolate;
+  if(!aug&&v===V1&&S.rh){const h=S.rh,sh=Math.floor((k-1)/2),T=n.dims===2?[sh,sh,0]:[sh,sh,sh],X=q=>cart(n.M,add(add(n.V[q.i],q.t),T));
+    v.add(spheres(P,pts.map(p=>VC[n.vorb[p.i]]),sr*.8,.16));v.add(sticks(ed.map(([a,b])=>[P[a],P[b]]),er*.7,css('--rod'),.13));
+    const RPAL=['#d6005c','#0072b2','#e69f00','#009e73','#7b3fbf','#56b4e9','#a6761d','#cc79a7'];
+    const allV=new Map(),HP=h.sel>=0?[h.paths[h.sel]]:h.paths;HP.forEach((c,ci0)=>{const ci=h.sel>=0?h.sel:ci0;const col=RPAL[ci%RPAL.length],Q=c.map(X);
+      v.add(sticks(Q.map((q,j)=>[q,Q[(j+1)%Q.length]]),Math.max(er*1.9,.03),col));c.forEach((q,j)=>allV.set(q.i+','+q.t,[Q[j],q.i]))});
+    const L=[...allV.values()];v.add(spheres(L.map(x=>x[0]),L.map(x=>VC[n.vorb[x[1]]]),sr*1.1));
+    const c0=h.paths[0]?.[0];if(c0)v.add(spheres([X(c0)],[VC[n.vorb[c0.i]]],sr*1.7));
+    if(box&&!hideCell)v.add(cellBox(n.M,per,n.dims));(v.M2=n.M,v).frame([...P,...L.map(x=>x[0])],n.dims,true);return}
   if(F){const fk=fo.i+','+fo.t,fa=pts.findIndex(p=>p.i+','+p.t===fk),x0=cart(n.M,add(n.V[fo.i],fo.t)),
       nb=n.adj[fo.i].map(([j,s])=>({i:j,p:cart(n.M,add(add(n.V[j],s),fo.t))})),dim=dark()?'#3a404a':'#d9dce1';
     const others=pts.map((p,a)=>a).filter(a=>a!==fa);
@@ -594,7 +654,7 @@ function info(n){const m=META[n.name]||{},c=n.cell,cub=c[0]===c[1]&&c[1]===c[2]&
   <dt>Vertices / cell</dt><dd>${n.V.length} <span class="note">(${n.E.length} edges)</span></dd><dt>Transitivity <i>${trSym(n)}</i> ${help(trHelp(n))}</dt><dd class="mono">${trVal(n)}</dd>${n.s?`<dt>Symmetry number <i>s</i> ${help('Symmetry number <i>s</i> = <i>o</i>/<i>n</i> of an edge-transitive net: <i>o</i> is the order of the site symmetry of a vertex, <i>n</i> its coordination number. <i>s</i> = 1: symmetric; <i>s</i> &gt; 1: supersymmetric; <i>s</i> = ½: half-symmetric. Only 11 vertex- and edge-transitive nets are supersymmetric (Li, O&#39;Keeffe &amp; Treacy 2025).')}</dt><dd class="mono">${n.s==='1/2'?'½':n.s}${+eval(n.s)>1?' <span class="note">supersymmetric</span>':n.s==='1'?' <span class="note">symmetric</span>':' <span class="note">half-symmetric</span>'}</dd>`:''}
   <dt>td<sub>10</sub> ${help('Topological density: 1 + the sum of the first ten coordination-sequence terms, averaged over all vertices.')}</dt><dd>${n.td10}</dd>${R?.dual&&R.dual!=='unk'?`<dt>Dual net</dt><dd>${D[R.dual.split(' ')[0]]?`<a href="#${R.dual}"><b class="rs">${R.dual}</b></a>`:`<b class="rs">${R.dual}</b>`}</dd>`:''}${(()=>{const k=(n.rcsr?[...n.rcsr.names,...n.rcsr.other]:[]).map(x=>/^OKH(\d+)([a-z]?)$/.exec(x)).find(Boolean);return k?`<dt>O'Keeffe &amp; Hyde</dt><dd>net ${+k[1]}${k[2]?'('+k[2]+')':''} in <a href="https://doi.org/10.1098/rsta.1980.0150" target="_blank" rel="noopener"><i>Plane nets in crystal chemistry</i></a> (1980)</dd>`:''})()}${al.length?`<dt>Also known as</dt><dd>${kn(bn(al.join(', ')))}</dd>`:''}${n.density?`<dt>Density</dt><dd>${n.density} <span class="note">vertices per unit volume</span></dd>`:''}</dl>
   ${R?.kw?.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px">${R.kw.filter(k=>k!=='good').map(k=>`<span class="kw">${(k==='isohedral tilin'?'isohedral tiling':k)}</span>`).join('')}</div>`:''}<h3>Vertices</h3>${n.vinfo.map((x,o)=>`<div class="vt"><div class="h"><i class="dot" style="background:${(S.mode==='aug'?AC:VC)[o]}"></i>Vertex ${o+1} · ${x.cn}-c <span class="note" style="font-weight:400">×${x.mult} per cell</span></div>
-    <div style="margin-top:4px">Point symbol ${ps(x.ps)}</div>${R&&R.vs[o]&&R.vs[o]!=='unk'?`<div>${n.dims===2?'Vertex configuration':'Vertex symbol'} <span class="mono" style="font-size:12.5px;overflow-wrap:anywhere">${vsym(R.vs[o])}</span></div>`:''}<div class="cs" data-o="${o}"><b class="csl">CS ${help('Coordination sequence: number of vertices in shells 1–10 around this vertex.')}</b>${x.cs.map((v,k)=>`<span class="${S.mode==='shell'&&o===S.orb&&k<S.depth?'on':''}" data-tip="<strong>Shell ${k+1}</strong>: ${v} vertices<br>Click to show shells 1–${k+1} around vertex ${o+1}">${v}</span>`).join('')}</div></div>`).join('')}
+    <div style="margin-top:4px">Point symbol ${psC(x.ps,o)}</div>${(()=>{const j=n.vsd?n.vsd[o]:o,v=R&&j>=0?R.vs[j]:null;return v&&v!=='unk'?`<div>${n.dims===2?'Vertex configuration':'Vertex symbol'} <span class="mono" style="font-size:12.5px;overflow-wrap:anywhere">${n.vsi&&n.vsi[o]>=0?vsC(v,o,n.dims):vsym(v)}</span></div>`:''})()}<div class="cs" data-o="${o}"><b class="csl">CS ${help('Coordination sequence: number of vertices in shells 1–10 around this vertex.')}</b>${x.cs.map((v,k)=>`<span class="${S.mode==='shell'&&o===S.orb&&k<S.depth?'on':''}" data-tip="<strong>Shell ${k+1}</strong>: ${v} vertices<br>Click to show shells 1–${k+1} around vertex ${o+1}">${v}</span>`).join('')}</div></div>`).join('')}
   
   ${n.tiles?`<h3>${n.dims===2?"Tiling":"Natural tiling"}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${tiles}</div><p class="note" style="margin-top:6px">${n.dims===2?'Polygons per unit cell.':'Tiles per unit cell; face symbol [ring size<sup>number of faces</sup>].'}</p>`:n.dims===3?(R?.tiling&&R.tiling!=='unk'?`<h3>Natural tiling</h3><p>${R.tiling.replace(/(\d+)\^(\d+)/g,'$1<sup>$2</sup>')}</p><p class="note">No 3D view of the tiles for this net (RCSR tiling given as text).</p>`:`<h3>Natural tiling</h3><p class="note">Not known – RCSR lists no natural tiling for this net.</p>`):''}
   <h3>In MOFs and COFs</h3>${m.m?.length?`<ul class="mof">${m.m.map(([a,b,d,c])=>`<li><b>${chemN(a)}</b><span>${b?bn(b):''}${[].concat(d||[]).map(x=>`${b?' · ':''}<a href="https://doi.org/${encodeURI(x).replace(/#/g,'%23').replace(/;/g,'%3B')}" target="_blank" rel="noopener">doi:${x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</a>`).join(b?'':' · ')}${c?` · <span class="note">${/^[A-Z]{6}/.test(c)?'CSD '+c:c.replace(/[()]/g,'')}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="note">No example listed yet.</p>'}
@@ -621,20 +681,21 @@ function sub(){const n=D[S.net],el=$('#sub');
     $('#sh0').onclick=()=>{stop();setD(0)};$('#shm').onclick=()=>{stop();setD(S.depth-1)};$('#shp').onclick=()=>{stop();setD(S.depth+1)}}
   else if(S.mode==='tile')el.innerHTML='<span class="note">No natural tiling available for this net.</span>';
   else if(S.mode==='aug')el.innerHTML=n.A?`<span class="note">Ideal embedding of the augmented net <b class="rs">${n.A.sym}</b> (${n.A.src==='cif'?'ToposPro/Systre CIF, F. Hoffmann':n.A.src==='relaxed'?'computed here: symmetry-constrained, all edges 1, non-bonded distances ≥ 1, cell volume maximised – not in RCSR':'RCSR'}): every vertex replaced by its coordination figure, all edges of length 1.</span>`:'<span class="note">Each vertex replaced by its coordination figure, computed from the net embedding (no augmented net in RCSR).</span>';
+  else if(S.rh){const h=S.rh,N=h.paths.length,w=h.kind==='cyc'?'shortest cycle':(n.dims===2?'face':'shortest ring');el.innerHTML=`<span class="note">Vertex ${h.o+1}: ${N} ${w}${N>1?'s':''} of size ${h.size}${h.kind==='cyc'||n.dims===3?` through ${h.na} angle${h.na>1?'s':''}`:''}${h.kind==='ring'&&h.cnt>24?` (showing 24 of ${h.cnt} per angle)`:''}, each in its own colour.</span>${N>1?`<span class="seg"><button class="chip" id="rhp" title="Previous">◀</button><button class="chip" id="rha">${h.sel>=0?(h.sel+1)+' / '+N:'All '+N}</button><button class="chip" id="rhn" title="Next">▶</button></span>`:''}<button class="chip" id="unr">Clear highlight</button>`}
   else el.innerHTML=S.focus?`<span class="note">Focus on vertex ${D[S.net].vorb[S.focus.i]+1} (${D[S.net].vinfo[D[S.net].vorb[S.focus.i]].cn}-c): its coordination figure is shaded. Click empty space or press Esc to leave focus.</span><label class="chk"><input type="checkbox" id="iso" ${S.isolate?'checked':''}> Isolate polyhedron</label><button class="chip" id="unf">Clear focus</button>`:'<span class="note">Colours mark symmetry-distinct vertices. Click a vertex to focus on its coordination environment.</span>';
-  const uf=$('#unf');if(uf)uf.onclick=()=>setFocus(null);const ib=$('#iso');if(ib)ib.onchange=e=>{S.isolate=e.target.checked;if(!S.isolate)V1.framed=false;draw()}}
+  const ur=$('#unr');if(ur)ur.onclick=()=>{S.rh=null;sub();draw();info(D[S.net])};const st=d=>{const h=S.rh,N=h.paths.length;h.sel=d===0?-1:((h.sel<0?(d>0?-1:N):h.sel)+d+N)%N;sub();draw()};if($('#rhp')){$('#rhp').onclick=()=>st(-1);$('#rhn').onclick=()=>st(1);$('#rha').onclick=()=>st(0)}  const uf=$('#unf');if(uf)uf.onclick=()=>setFocus(null);const ib=$('#iso');if(ib)ib.onchange=e=>{S.isolate=e.target.checked;if(!S.isolate)V1.framed=false;draw()}}
 function maxDepth(n){let d=0,c=1;const cs=n.vinfo[S.orb]?.cs||n.vinfo[0].cs;while(d<cs.length&&c+cs[d]<2500){c+=cs[d];d++}return Math.max(d,2)}
 function draw(){const n=D[S.net];if(S.mode!=='tile')S.sel=null;$('#tag1').innerHTML=`<b>${n.name}</b>${{net:'net',aug:n.A?n.A.sym+' (augmented net)':'augmented net',tile:n.dims===2?'tiling':'natural tiling',shell:'coordination shells'}[S.mode]}`;
   if(S.mode==='shell'){S.depth=Math.min(S.depth,maxDepth(n));drawShells(V1,n,S.orb,S.depth)}else if(S.mode==='tile'&&n.tiles){drawTiles(V1,n,n.dims===2?S.k:Math.min(S.k,2),$('#box').checked,S.show,S.shrink);S.reHL&&S.reHL()}
   else if(S.mode==='aug'&&n.A)drawAugA(V1,n,S.k,$('#box').checked,false);else drawNet(V1,n,S.k,$('#box').checked,{aug:S.mode==='aug'})}
-function select(name){if(!D[name])name='tbo';S.net=name;document.querySelectorAll('.vax [data-ax="0"], .vax [data-ax="1"]').forEach(b=>b.hidden=D[name].dims===2);S.sel=null;S.focus=null;S.hidden&&S.hidden.clear();S.show={};S.orb=0;S.depth=1;S.k=defK(D[name],S.mode);V1.framed=false;clearInterval(S.timer);S.timer=null;
+function select(name){if(!D[name])name='tbo';S.net=name;S.rh=null;document.querySelectorAll('.vax [data-ax="0"], .vax [data-ax="1"]').forEach(b=>b.hidden=D[name].dims===2);S.sel=null;S.focus=null;S.hidden&&S.hidden.clear();S.show={};S.orb=0;S.depth=1;S.k=defK(D[name],S.mode);V1.framed=false;clearInterval(S.timer);S.timer=null;
   $$('#modes button').forEach(b=>b.disabled=b.dataset.m==='tile'&&!D[name].tiles);if(S.mode==='tile'&&!D[name].tiles)setMode('net');
   cellsUI();renderList();sub();draw();info(D[name]);if($('#explore').classList.contains('on')&&location.hash.slice(1)!==name)history.replaceState(null,'','#'+name)}
 function cellsUI(){const n=D[S.net],opts=n.dims===2?[2,4,6]:[1,2,3];if(!opts.includes(S.k))S.k=opts[1];$('#cells').innerHTML=opts.map(k=>`<button data-k="${k}" aria-pressed="${k===S.k}">${n.dims===2?k+' × '+k:k+' × '+k+' × '+k}</button>`).join('');
   $$('#cells button').forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;S.focus=null;S.hidden.clear();V1.framed=false;cellsUI();draw()})}
-function setFocus(f){S.focus=f;if(!f&&S.isolate){S.isolate=false;V1.framed=false}sub();draw()}
+function setFocus(f){S.focus=f;if(f)S.rh=null;if(!f&&S.isolate){S.isolate=false;V1.framed=false}sub();draw()}
 function optsUI(){const m=S.mode,on={box:m!=='shell',ghost:m==='net'||m==='aug',join:m==='net'||m==='aug',intra:m==='shell'};for(const id in on){const e=$('#'+id);if(e){e.disabled=!on[id];e.closest('label').title=on[id]?(e.closest('label').dataset.t??=e.closest('label').title):'Not used in this view'}}}
-function setMode(m){S.mode=m;optsUI();S.focus=null;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));V1.framed=false;clearInterval(S.timer);S.timer=null;sub();draw();info(D[S.net])}
+function setMode(m){S.mode=m;if(m!=='net')S.rh=null;optsUI();S.focus=null;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));V1.framed=false;clearInterval(S.timer);S.timer=null;sub();draw();info(D[S.net])}
 
 // ---------- compare ----------
 const C={mode:'net'};
@@ -706,7 +767,7 @@ V1=new Viewer($('#vp1'));S.hidden=new Set();
        n.tiles.forEach((t,ti)=>{if(t.orb===o)for(const x of range(0,k-1))for(const y of range(0,k-1))for(const z of(n.dims===2?[0]:range(0,k-1)))S.hidden.add(ti+'|'+[x,y,z])})}
      else S.hidden.clear();close();unhl();draw();sub()}};
  addEventListener('keydown',e=>{if(e.key==='Escape'){close();S.sel=null;unhl()}});addEventListener('scroll',close,true)}V1.enablePick(p=>{if(S.mode!=='net')return;if(!p&&!S.focus)return;setFocus(p)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&S.focus)setFocus(null)});VA=new Viewer($('#vpA'));VB=new Viewer($('#vpB'));VQ=new Viewer($('#vpQ'));syncCams();
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.focus)setFocus(null)});addEventListener('keydown',e=>{if(e.key==='Escape'&&S.rh){S.rh=null;sub();draw();info(D[S.net])}});document.addEventListener('click',e=>{const b=e.target.closest('.rt');if(!b)return;const n=D[S.net],o=+b.dataset.o,k=b.dataset.kind,t=b.dataset.term;if(S.rh&&S.rh.o===o&&S.rh.kind===k&&S.rh.term===t){S.rh=null}else{document.body.style.cursor='progress';try{S.rh=ringSel(n,o,k,t)}finally{document.body.style.cursor=''}S.focus=null;if(S.mode!=='net'){S.mode='net';optsUI();$$('#modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='net'))}}sub();draw();info(n)});VA=new Viewer($('#vpA'));VB=new Viewer($('#vpB'));VQ=new Viewer($('#vpQ'));syncCams();
 [[VA,'#selA','#tagA'],[VB,'#selB','#tagB']].forEach(([v,sel,tag])=>v.enablePick(p=>{if(C.mode!=='net')return;if(!p&&!v.focus)return;v.focus=p;drawC(v,$(sel).value,tag)}));
 $('#filter').oninput=renderList;
 {const tip=$('#tip');let cur=null;
@@ -718,8 +779,8 @@ $('#filter').oninput=renderList;
  const showH=b=>{tip.innerHTML=b.dataset.tip;tip.style.maxWidth='300px';const r=b.getBoundingClientRect();tip.classList.add('on');
    let x=r.left-tip.offsetWidth-10;if(x<8)x=Math.min(r.right+10,innerWidth-tip.offsetWidth-8);tip.style.left=x+'px';tip.style.top=Math.max(8,r.top+r.height/2-tip.offsetHeight/2)+'px'};
  const hideH=()=>tip.classList.remove('on');
- document.addEventListener('pointerover',e=>{const b=e.target.closest('.help, .cs[data-o] > span, .tchip, .kn');if(b)showH(b)});
- document.addEventListener('pointerout',e=>{if(e.target.closest('.help, .cs[data-o] > span, .tchip, .kn'))hideH()});
+ document.addEventListener('pointerover',e=>{const b=e.target.closest('.help, .cs[data-o] > span, .tchip, .kn, .rt');if(b)showH(b)});
+ document.addEventListener('pointerout',e=>{if(e.target.closest('.help, .cs[data-o] > span, .tchip, .kn, .rt'))hideH()});
  document.addEventListener('focusin',e=>{const b=e.target.closest?.('.help');if(b)showH(b)});
  document.addEventListener('focusout',e=>{if(e.target.closest?.('.help'))hideH()});
  document.addEventListener('click',e=>{const b=e.target.closest('.help');if(b){e.preventDefault();tip.classList.contains('on')?hideH():showH(b)}});
