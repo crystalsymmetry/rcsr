@@ -16,7 +16,7 @@ An interactive 3D companion to the [Reticular Chemistry Structure Resource (RCSR
 
 Net embeddings and symbols come from the RCSR (as distributed with PORMAKE), natural tilings from the RCSR tiling data in Systre/Gavrog (O. Delgado-Friedrichs). Augmented nets are taken from the RCSR where available and otherwise computed for this app. Coordination sequences, point symbols, td10 and transitivities were recomputed. Only symbols that appear in the RCSR are used; the RCSR remains the authoritative source. More details: [About](https://crystalsymmetry.github.io/rcsr/about.html).
 
-The app is a single HTML file plus `nets.json`, without any external requests: [three.js](https://threejs.org/) r160 (MIT licence, `vendor/`) and the IBM Plex fonts (SIL Open Font License, `fonts/`) are served from this repository. No cookies, no tracking – see [Legal notice & privacy](https://crystalsymmetry.github.io/rcsr/legal.html).
+The app is a single HTML file plus `nets.json`, without any external requests: [three.js](https://threejs.org/) r160 (MIT licence, minified, `vendor/`) and the IBM Plex fonts (SIL Open Font License, `fonts/`) are served from this repository. No cookies, no tracking – see [Legal notice & privacy](https://crystalsymmetry.github.io/rcsr/legal.html).
 
 The Explorer is an independent teaching resource and not an official product of the RCSR. Corrections and suggestions are very welcome – please open an issue.
 
