@@ -512,7 +512,7 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
  add(o){this.root.add(o);return o}
  frame(pts,dims,keep){const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3());this.root.position.copy(c).negate();
   const R=Math.max(b.getSize(new THREE.Vector3()).length()/2,1.2);this.R=R;const st=Math.max(1,Math.floor(pts.length/400));this.fp=pts.filter((_,i)=>i%st===0).map(p=>p.clone().sub(c));this.root.children.forEach(o=>{if(o.userData&&o.userData.cellPts)o.userData.cellPts.forEach(q=>this.fp.push(q.clone().sub(c)))});if(keep&&this.framed)return;this.framed=true;this.home(dims)}
- focusOn(pts,m=1.25){if(!pts.length)return;const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3()).add(this.root.position),R=Math.max(b.getSize(new THREE.Vector3()).length()/2,.8)*m;
+ focusOn(pts,m=.95){if(!pts.length)return;const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3()).add(this.root.position),R=Math.max(b.getSize(new THREE.Vector3()).length()/2,.8)*m;
   const dir=this.cam.position.clone().sub(this.ctl.target);if(dir.lengthSq()<1e-9)dir.set(0,0,1);dir.normalize();this.ctl.target.copy(c);
   if(this.cam===this.ocam){this.cam.position.copy(c.clone().add(dir.multiplyScalar(this.R*4+R)));this.ocam.zoom=Math.max(.05,(this.oh||this.R)/R);this.ocam.updateProjectionMatrix()}
   else this.cam.position.copy(c.clone().add(dir.multiplyScalar(R/Math.sin(THREE.MathUtils.degToRad(16)))));this.ctl.update()}
