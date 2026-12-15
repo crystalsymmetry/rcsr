@@ -511,12 +511,14 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
  clear(){this.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()});this.root.clear()}
  add(o){this.root.add(o);return o}
  frame(pts,dims,keep){const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3());this.root.position.copy(c).negate();
-  const R=Math.max(b.getSize(new THREE.Vector3()).length()/2,1.2);this.R=R;if(keep&&this.framed)return;this.framed=true;this.home(dims)}
+  const R=Math.max(b.getSize(new THREE.Vector3()).length()/2,1.2);this.R=R;const st=Math.max(1,Math.floor(pts.length/400));this.fp=pts.filter((_,i)=>i%st===0).map(p=>p.clone().sub(c));if(keep&&this.framed)return;this.framed=true;this.home(dims)}
  focusOn(pts,m=1.25){if(!pts.length)return;const b=new THREE.Box3().setFromPoints(pts),c=b.getCenter(new THREE.Vector3()).add(this.root.position),R=Math.max(b.getSize(new THREE.Vector3()).length()/2,.8)*m;
   const dir=this.cam.position.clone().sub(this.ctl.target);if(dir.lengthSq()<1e-9)dir.set(0,0,1);dir.normalize();this.ctl.target.copy(c);
   if(this.cam===this.ocam){this.cam.position.copy(c.clone().add(dir.multiplyScalar(this.R*4+R)));this.ocam.zoom=Math.max(.05,(this.oh||this.R)/R);this.ocam.updateProjectionMatrix()}
   else this.cam.position.copy(c.clone().add(dir.multiplyScalar(R/Math.sin(THREE.MathUtils.degToRad(16)))));this.ctl.update()}
- home(dims){let d;if(dims===2){const M=this.M2,bb=M?new THREE.Vector3(M[1][0],M[1][1],0).normalize():new THREE.Vector3(1,0,0),up=new THREE.Vector3(-bb.y,bb.x,0);d=up.multiplyScalar(-.18).add(new THREE.Vector3(0,0,1)).normalize()}else d=new THREE.Vector3(.32,-.95,.2).normalize();const dist=this.R/Math.sin(THREE.MathUtils.degToRad(16))*1.02;if(this.cam===this.ocam){this.oh=this.R*1.02;this.ocam.zoom=1;this.ortho()}
+ home(dims){let d;if(dims===2){const M=this.M2,bb=M?new THREE.Vector3(M[1][0],M[1][1],0).normalize():new THREE.Vector3(1,0,0),up=new THREE.Vector3(-bb.y,bb.x,0);d=up.multiplyScalar(-.18).add(new THREE.Vector3(0,0,1)).normalize()}else d=new THREE.Vector3(.32,-.95,.2).normalize();const fit=(()=>{const z=d.clone(),wu=this.cam.up.clone(),x=new THREE.Vector3().crossVectors(wu,z).normalize(),y=new THREE.Vector3().crossVectors(z,x);let ex=0,ey=0,ez=0;for(const p of (this.fp||[])){ex=Math.max(ex,Math.abs(p.dot(x)));ey=Math.max(ey,Math.abs(p.dot(y)));ez=Math.max(ez,p.dot(z))}
+   if(!this.fp||!this.fp.length)return null;const a=this.asp||1,pad=.08*this.R+.35,H=Math.max(ey+pad,(ex+pad)/a);return{H,ez}})();
+  const T=Math.tan(THREE.MathUtils.degToRad(16)),dist=fit?fit.H/T+fit.ez:this.R/Math.sin(THREE.MathUtils.degToRad(16))*1.02;if(this.cam===this.ocam){this.oh=fit?fit.H:this.R*1.02;this.ocam.zoom=1;this.ortho()}
   this.cam.position.copy(d.multiplyScalar(dist));this.ctl.target.set(0,0,0);this.ctl.update()}
  enablePick(cb){const rc=new THREE.Raycaster(),el=this.r.domElement;let d0=null;
   el.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
