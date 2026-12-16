@@ -139,7 +139,7 @@ footer p{margin:0 0 6px}
 .rt{cursor:pointer;border-radius:3px;padding:0 1px;text-decoration:underline dotted;text-underline-offset:3px}.rt:hover{background:var(--line)}.rt.on{background:#d6005c;color:#fff;text-decoration:none}
 .ht{display:none}@media(hover:none) and (pointer:coarse){.hm{display:none}.ht{display:inline}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
 <header>
@@ -172,7 +172,7 @@ footer p{margin:0 0 6px}
         <label class="chk" title="Shells view: also draw edges between two vertices of the same shell (thin, grey)"><input type="checkbox" id="intra"> Intra-shell edges</label></div></div>
       
     </div>
-    <div class="vp" id="vp1"><div class="tag" id="tag1"></div><div class="vtools"><span class="seg vax"><button class="chip" data-ax="0" title="View along a"><i>a</i></button><button class="chip" data-ax="1" title="View along b"><i>b</i></button><button class="chip" data-ax="2" title="View along c"><i>c</i></button></span><button class="chip" id="spin" aria-pressed="false" title="Auto-rotate">⟳ Rotate</button><button class="chip" id="orthoB" aria-pressed="false" title="Orthographic projection">Ortho</button><button class="chip" id="reset">Reset view</button></div><div class="hint"><span class="hm">drag to rotate · scroll to zoom · right-drag to pan</span><span class="ht">swipe sideways to rotate · swipe up/down to scroll the page · two fingers to turn and zoom</span></div></div>
+    <div class="vp" id="vp1"><div class="tag" id="tag1"></div><div class="vtools"><span class="seg vax"><button class="chip" data-ax="0" title="View along a"><i>a</i></button><button class="chip" data-ax="1" title="View along b"><i>b</i></button><button class="chip" data-ax="2" title="View along c"><i>c</i></button></span><button class="chip" id="spin" aria-pressed="false" title="Auto-rotate">⟳ Rotate</button><button class="chip" id="orthoB" aria-pressed="false" title="Orthographic projection">Ortho</button><button class="chip" id="reset">Reset view</button></div><div class="hint"><span class="hm">drag to rotate freely · scroll to zoom · right-drag to pan</span><span class="ht">one finger to rotate freely · two fingers to turn and zoom</span></div></div>
     <div class="sub" id="sub"></div>
   </div>
   <div class="rz" id="rz2" role="separator" aria-orientation="vertical" aria-label="Resize data panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
@@ -208,7 +208,6 @@ footer p{margin:0 0 6px}
 
 <script type="module">
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const VC0=['#1f5fe0','#d42a1c','#1f9d55','#e6007e','#0fb3c9','#9aa312','#7048e8','#8a6d3b','#2b8a8a','#b5179e','#6a994e','#c1121f','#4361ee','#5c677d','#3a0ca3','#2d6a4f','#ff70a6','#577590','#9c6644','#00a6a6'];
@@ -498,8 +497,26 @@ function meshFrom(pos,col,op=1){const g=new THREE.BufferGeometry();g.setAttribut
 
 // ---------- viewer ----------
 const viewers=[];
+// free trackball: the model turns about the screen axes without any stop (no poles); pan with the right button or Shift, zoom with the wheel or two fingers
+class Trackball extends THREE.EventDispatcher{constructor(cam,el){super();this.object=cam;this.el=el;this.target=new THREE.Vector3();this.enabled=true;this.autoRotate=false;this.v=[0,0];this.P=new Map();this.still=matchMedia('(prefers-reduced-motion:reduce)').matches;this.lp=new THREE.Vector3();this.lq=new THREE.Quaternion();
+  el.style.touchAction='none';el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('pointerdown',e=>{if(!this.enabled)return;this.v=[0,0];this.P.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,s:e.shiftKey||e.ctrlKey||e.metaKey});try{el.setPointerCapture(e.pointerId)}catch(_){}});
+  el.addEventListener('pointermove',e=>{const p=this.P.get(e.pointerId);if(!p||!this.enabled)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+   if(this.P.size===1){if(p.b===1)this.zoom(Math.exp(dy*.006));else if(p.b===2||p.s)this.pan(dx,dy);else{this.turn(dx,dy);this.v=[dx*.5+this.v[0]*.5,dy*.5+this.v[1]*.5];this.t=performance.now()}}
+   else if(this.P.size===2){const o=[...this.P.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(d0>5&&d1>5)this.zoom(d0/d1);this.turn(dx/2,dy/2);if(d0>30){const a=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(p.y-o.y,p.x-o.x);this.spin(this.ax(2),Math.atan2(Math.sin(a),Math.cos(a)))}}
+   p.x=e.clientX;p.y=e.clientY});
+  const up=e=>{if(this.P.delete(e.pointerId)&&(this.still||this.P.size||performance.now()-(this.t||0)>60))this.v=[0,0]};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{if(!this.enabled)return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:1);this.zoom(Math.exp(Math.max(-60,Math.min(60,d))*(e.ctrlKey?.008:.0016)))},{passive:false})}
+ spin(axis,a){const q=new THREE.Quaternion().setFromAxisAngle(axis,a),c=this.object;c.position.sub(this.target).applyQuaternion(q).add(this.target);c.up.applyQuaternion(q);this.aim()}
+ aim(){const c=this.object;c.lookAt(this.target);c.updateMatrixWorld();c.up.setFromMatrixColumn(c.matrixWorld,1).normalize()}
+ ax(k){return new THREE.Vector3().setFromMatrixColumn(this.object.matrixWorld,k).normalize()}
+ turn(dx,dy){const L=Math.hypot(dx,dy);if(L)this.spin(this.ax(1).multiplyScalar(-dx/L).addScaledVector(this.ax(0),-dy/L).normalize(),L*2*Math.PI/(this.el.clientHeight||600))}
+ pan(dx,dy){const c=this.object,s=(c.isOrthographicCamera?(c.top-c.bottom)/c.zoom:2*c.position.distanceTo(this.target)*Math.tan(THREE.MathUtils.degToRad(c.fov/2)))/(this.el.clientHeight||600),m=this.ax(0).multiplyScalar(-dx*s).addScaledVector(this.ax(1),dy*s);this.target.add(m);c.position.add(m);c.updateMatrixWorld()}
+ zoom(f){const c=this.object;if(c.isOrthographicCamera){c.zoom=Math.max(.02,Math.min(50,c.zoom/f));c.updateProjectionMatrix()}else{const o=c.position.clone().sub(this.target),L=o.length();c.position.copy(this.target).addScaledVector(o,Math.max(.2,Math.min(480,L*f))/L);c.updateMatrixWorld()}}
+ update(){const c=this.object;this.aim();if(!this.P.size){if(Math.hypot(...this.v)>.05){this.turn(...this.v);this.v=this.v.map(x=>x*.92)}if(this.autoRotate)this.spin(new THREE.Vector3(0,0,1),-.0021)}
+  if(this.lp.distanceToSquared(c.position)>1e-9||1-Math.abs(this.lq.dot(c.quaternion))>1e-9){this.lp.copy(c.position);this.lq.copy(c.quaternion);this.dispatchEvent({type:'change'})}}}
 class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialias:true,alpha:true});this.r.setPixelRatio(Math.min(devicePixelRatio,2));this.r.toneMapping=THREE.NoToneMapping;this.r.outputColorSpace=THREE.SRGBColorSpace;el.prepend(this.r.domElement);
-  this.scene=new THREE.Scene();this.pcam=new THREE.PerspectiveCamera(32,1,.05,500);this.pcam.up.set(0,0,1);this.ocam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000);this.ocam.up.set(0,0,1);this.oh=5;this.cam=this.pcam;this.ctl=new OrbitControls(this.cam,this.r.domElement);this.ctl.enableDamping=true;if(matchMedia('(hover:none) and (pointer:coarse)').matches){this.r.domElement.style.touchAction='pan-y';this.ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE}}this.ctl.autoRotateSpeed=1.2;
+  this.scene=new THREE.Scene();this.pcam=new THREE.PerspectiveCamera(32,1,.05,500);this.pcam.up.set(0,0,1);this.ocam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000);this.ocam.up.set(0,0,1);this.oh=5;this.cam=this.pcam;this.ctl=new Trackball(this.cam,this.r.domElement);
   this.amb=new THREE.AmbientLight(0xffffff,.9);this.scene.add(this.amb);const dl=new THREE.DirectionalLight(0xffffff,1.9);dl.position.set(3,5,6);this.key=dl;const fl=new THREE.DirectionalLight(0xffffff,.55);fl.position.set(-5,-2,3);this.fill=fl;this.cam.add(fl);this.cam.add(dl);this.scene.add(this.cam);
   this.root=new THREE.Group();this.scene.add(this.root);this.ro=new ResizeObserver(()=>this.size());this.ro.observe(el);viewers.push(this)}
  size(){const w=this.el.clientWidth,h=this.el.clientHeight;if(!w||!h)return;this.r.setSize(w,h,false);this.asp=w/h;this.pcam.aspect=w/h;this.pcam.updateProjectionMatrix();this.ortho()}
@@ -516,7 +533,7 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
   const dir=this.cam.position.clone().sub(this.ctl.target);if(dir.lengthSq()<1e-9)dir.set(0,0,1);dir.normalize();this.ctl.target.copy(c);
   if(this.cam===this.ocam){this.cam.position.copy(c.clone().add(dir.multiplyScalar(this.R*4+R)));this.ocam.zoom=Math.max(.05,(this.oh||this.R)/R);this.ocam.updateProjectionMatrix()}
   else this.cam.position.copy(c.clone().add(dir.multiplyScalar(R/Math.sin(THREE.MathUtils.degToRad(16)))));this.ctl.update()}
- home(dims){let d;if(dims===2){const M=this.M2,bb=M?new THREE.Vector3(M[1][0],M[1][1],0).normalize():new THREE.Vector3(1,0,0),up=new THREE.Vector3(-bb.y,bb.x,0);d=up.multiplyScalar(-.18).add(new THREE.Vector3(0,0,1)).normalize()}else d=new THREE.Vector3(.32,-.95,.2).normalize();const fit=(()=>{if(!this.fp||!this.fp.length)return null;const z=d.clone(),wu=this.cam.up.clone(),x=new THREE.Vector3().crossVectors(wu,z).normalize(),y=new THREE.Vector3().crossVectors(z,x),a=this.asp||1,T=Math.tan(THREE.MathUtils.degToRad(16)),m=.3+.02*this.R;let H=0,D=0;
+ home(dims){this.ctl.v=[0,0];this.cam.up.set(0,0,1);let d;if(dims===2){const M=this.M2,bb=M?new THREE.Vector3(M[1][0],M[1][1],0).normalize():new THREE.Vector3(1,0,0),up=new THREE.Vector3(-bb.y,bb.x,0);d=up.multiplyScalar(-.18).add(new THREE.Vector3(0,0,1)).normalize()}else d=new THREE.Vector3(.32,-.95,.2).normalize();const fit=(()=>{if(!this.fp||!this.fp.length)return null;const z=d.clone(),wu=this.cam.up.clone(),x=new THREE.Vector3().crossVectors(wu,z).normalize(),y=new THREE.Vector3().crossVectors(z,x),a=this.asp||1,T=Math.tan(THREE.MathUtils.degToRad(16)),m=.3+.02*this.R;let H=0,D=0;
    for(const p of this.fp){const px=Math.abs(p.dot(x))+m,py=Math.abs(p.dot(y))+m,pz=p.dot(z);H=Math.max(H,py,px/a);D=Math.max(D,pz+py/T,pz+px/(a*T))}return{H:H*1.03,D:D*1.03}})();
   const dist=fit?fit.D:this.R/Math.sin(THREE.MathUtils.degToRad(16))*1.02;if(this.cam===this.ocam){this.oh=fit?fit.H:this.R*1.02;this.ocam.zoom=1;this.ortho()}
   this.cam.position.copy(d.multiplyScalar(dist));this.ctl.target.set(0,0,0);this.ctl.update()}
@@ -527,8 +544,8 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
     const objs=[];this.root.traverse(o=>{if(o.userData.pick)objs.push(o)});const h=rc.intersectObjects(objs,false)[0];cb(h?h.object.userData.pick[h.instanceId]:null)})}
  look(k){if(this.lk===k)return;this.lk=k;if(k==='flat'){this.amb.intensity=2.8;this.key.intensity=.3;this.key.position.set(3,5,6);this.fill.intensity=0;this.fill.position.set(-5,-2,3)}else if(k==='aug'){this.amb.intensity=.5;this.key.intensity=2.2;this.key.position.set(3,5,6);this.fill.intensity=.5;this.fill.position.set(-5,-2,3)}else if(k==='tile'){this.amb.intensity=.38;this.key.intensity=2.5;this.key.position.set(-3,6,5);this.fill.intensity=.45;this.fill.position.set(5,-3,2)}else{this.amb.intensity=.9;this.key.intensity=1.9;this.key.position.set(3,5,6);this.fill.intensity=.55;this.fill.position.set(-5,-2,3)}}
  viewAlong(n,ax){if(n.dims===2){this.M2=n.M;return this.home(2)}const M=n.M,v=new THREE.Vector3(...M[ax]).normalize(),upAx=ax===2?1:2,u=new THREE.Vector3(...M[upAx]).normalize();
-  const t=this.ctl.target,dist=this.cam.position.distanceTo(t);let dir=v.clone();if(ax===2||Math.abs(v.z)>.999)dir.addScaledVector(u,-.002).normalize();
-  this.cam.position.copy(t).addScaledVector(dir,dist);this.ctl.update()}
+  const t=this.ctl.target,dist=this.cam.position.distanceTo(t);this.ctl.v=[0,0];if(ax===2||Math.abs(v.z)>.999)this.cam.up.copy(u);else this.cam.up.set(0,0,1);
+  this.cam.position.copy(t).addScaledVector(v,dist);this.ctl.update()}
  tick(){this.ctl.update();this.r.render(this.scene,this.cam)}}
 (function loop(){viewers.forEach(v=>v.el.offsetParent&&v.tick());requestAnimationFrame(loop)})();
 
@@ -732,7 +749,7 @@ function cmp(){const a=D[$('#selA').value],b=D[$('#selB').value];drawC(VA,a.name
    row('Point symbols',n=>n.vinfo.map(v=>ps(v.ps)).join(' '))+row('Coordination sequences',n=>csx(n,n===a?b:a,n===a?mab:mba))+row('td<sub>10</sub>',n=>n.td10)+
    row('Tiles',n=>n.tiles?[...new Map(n.tiles.map(t=>[t.orb,t.sig]))].map(([,s])=>fs(s)).join(' '):'–')}
 function syncCams(){let busy=false;const link=(x,y)=>x.ctl.addEventListener('change',()=>{if(busy||!$('#sync').checked)return;busy=true;
-  const d=x.cam.position.clone().sub(x.ctl.target).normalize(),dist=y.cam.position.distanceTo(y.ctl.target);y.cam.position.copy(d.multiplyScalar(dist)).add(y.ctl.target);y.ctl.update();busy=false});link(VA,VB);link(VB,VA)}
+  const d=x.cam.position.clone().sub(x.ctl.target).normalize(),dist=y.cam.position.distanceTo(y.ctl.target);y.cam.position.copy(d.multiplyScalar(dist)).add(y.ctl.target);y.cam.up.copy(x.cam.up);y.ctl.v=[0,0];y.ctl.update();busy=false});link(VA,VB);link(VB,VA)}
 
 // ---------- quiz ----------
 const Q={score:0,n:0,pool:'mof',cur:null,done:false,aug:false};
