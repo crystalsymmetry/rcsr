@@ -549,7 +549,8 @@ class Viewer{constructor(el){this.el=el;this.r=new THREE.WebGLRenderer({antialia
   this.cam.position.copy(t).addScaledVector(v,dist);this.ctl.update()}
  snap(scale=2,transp=false){const r=this.r,w=this.el.clientWidth,h=this.el.clientHeight,pr=r.getPixelRatio(),cc=r.getClearColor(new THREE.Color()),ca=r.getClearAlpha();this.ctl.update();r.setPixelRatio(scale);r.setSize(w,h,false);r.setClearColor(0xffffff,transp?0:1);r.render(this.scene,this.cam);const c=document.createElement('canvas');c.width=r.domElement.width;c.height=r.domElement.height;c.getContext('2d').drawImage(r.domElement,0,0);r.setClearColor(cc,ca);r.setPixelRatio(pr);r.setSize(w,h,false);r.render(this.scene,this.cam);return c}
  tick(){this.ctl.update();this.r.render(this.scene,this.cam)}}
-function dlCanvas(c,name){c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')}
+const DL_=window.claude&&typeof claude.use==='function'?claude.use('downloads'):null;
+function dlCanvas(c,name){c.toBlob(async b=>{if(DL_){const d=await DL_;if(d){try{await d.save({filename:name,data:b})}catch(e){if(e&&e.code&&e.code!=='declined')alert('The image could not be saved here ('+e.code+'). Try the version at crystalsymmetry.github.io/rcsr.')}return}}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')}
 (function loop(){viewers.forEach(v=>v.el.offsetParent&&v.tick());requestAnimationFrame(loop)})();
 
 // Shortest cycles and rings through the angles at a vertex of a periodic net.
