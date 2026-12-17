@@ -11,6 +11,7 @@ An interactive 3D companion to the [Reticular Chemistry Structure Resource (RCSR
 - Key data for every net: symmetry, transitivity, coordination sequences, point symbols, td10, dual net, a link to the RCSR entry
 - Example MOFs with references and CSD refcodes
 - **Compare** two nets side by side, and a **Quiz** to practise recognising nets
+- **Save image**: export any view as a high-resolution PNG (2×/4×, optional transparent background)
 
 ## Data
 
